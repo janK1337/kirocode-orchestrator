@@ -68,7 +68,28 @@ Every worker's final message ends with a five-section envelope, in this order:
 
 ## Install
 
-Clone this repository somewhere permanent, then install its `.kiro/` into a project:
+Three ways in. The repository is currently **private**, so the two download paths start working once it is public; until then, use the clone path.
+
+### One-liner (Linux, macOS, Git Bash)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/janK1337/kirocode-orchestrator/main/install.sh | bash -s -- /path/to/your-project
+```
+
+`--force` replaces an existing `.kiro/` after backing it up; `--dry-run` prints the plan and writes nothing. `--repo <owner>/<name>` and `--ref <branch-or-tag>` choose what the download fetches, and `--source <checkout>` forces local mode against that checkout.
+
+### Windows (PowerShell)
+
+Download the installer and run it with Windows PowerShell 5.1 (built into Windows 10 and 11) or `pwsh` 7:
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/janK1337/kirocode-orchestrator/main/scripts/install.ps1 -OutFile install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Target C:\path\to\your-project
+```
+
+`-Force` and `-DryRun` mirror the shell installer; `-Repo`, `-Ref` and `-Source` are accepted too.
+
+### From a local clone
 
 ```bash
 git clone https://github.com/janK1337/kirocode-orchestrator.git
@@ -76,16 +97,22 @@ cd kirocode-orchestrator
 ./install.sh /path/to/your-project
 ```
 
-Or unpack a downloaded archive instead.
+This is the path that works while the repository is private. It accepts `--force`, `--dry-run`, `--repo`, `--ref` and `--source` as well.
 
-- `--dry-run` prints the planned backup and copy, listing every file, and writes nothing.
-- `--force` allows replacing an existing `.kiro/`. The old tree is renamed to `.kiro.bak.<UTC timestamp>` in the target project first; without it the installer stops.
-- Alternatively, copy `.kiro/` into your project by hand and mark the hook scripts executable:
+### What the installers do
 
-```bash
-cp -R .kiro /path/to/your-project/.kiro
-chmod +x /path/to/your-project/.kiro/hooks/scripts/*.sh
-```
+- Refuse to replace an existing `<target>/.kiro` unless forced. `--force` renames the old tree to `.kiro.bak.<UTC timestamp>` in the target project first (with `-2`, `-3`… on collision).
+- `--dry-run` lists the planned backup and every file to copy, and changes nothing.
+- Download into a temporary directory first and verify `.kiro/agents/orchestrator.md` is present before writing to the target, so a failed download leaves no partial state.
+- Mark `.kiro/hooks/scripts/*.sh` executable on Linux/macOS. Windows has no executable bit; if the project is later used from Git Bash or WSL, run `chmod +x .kiro/hooks/scripts/*.sh` there.
+
+### Platform support
+
+| Platform | Support |
+|---|---|
+| Linux | Tested — installers, remote failure path and gate exercised locally |
+| macOS | Best-effort, untested — no Mac was available for verification; please report issues |
+| Windows (PowerShell, Git Bash, WSL) | Best-effort, untested — no Windows was available for verification; please report issues |
 
 Requirements: **Kiro IDE 1.x or Kiro CLI v3**. This configuration uses v3 features: Markdown agent profiles, standalone hook manifests, and capability-based `permissions.yaml`. Start Kiro from the project root, since agents, hooks and resources are referenced relative to `.kiro/`.
 
@@ -120,7 +147,7 @@ kirocode-orchestrator/
 ├── README.md                          # this file
 ├── AGENTS.md                          # short entry point for agents: commands, authorities
 ├── LICENSE                            # MIT
-├── install.sh                         # copy .kiro/ into a target project; backup and dry run
+├── install.sh                         # universal installer: curl one-liner or local clone; backup and dry run
 ├── .gitignore                         # ignores runtime artifacts and local junk
 ├── .github/
 │   └── workflows/
@@ -129,6 +156,7 @@ kirocode-orchestrator/
 │   ├── how-kiro-works.md              # each .kiro mechanism: profiles, hooks, skills, recipes
 │   └── orchestration-guide.md         # operator manual: tracks, briefs, reports, failures
 ├── scripts/
+│   ├── install.ps1                    # Windows PowerShell installer (best-effort, untested)
 │   └── validate.sh                    # the nine-check repository gate
 └── .kiro/
     ├── agents/
@@ -168,7 +196,7 @@ kirocode-orchestrator/
             └── tasks.md               # task list with ownership and waves
 ```
 
-`.kiro/orchestration/` appears only after a run and is not tracked.
+The tree above lists all 36 tracked files. `.kiro/orchestration/` appears only after a run and is not tracked.
 
 ## Extending it
 
