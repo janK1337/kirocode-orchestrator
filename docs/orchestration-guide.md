@@ -26,7 +26,7 @@ One implementer owns `src/users/api.ts` and `src/users/page.tsx`. The brief carr
 Two explorers (handler and test conventions) → a one-wave plan in `plan.md` → implementer on `src/search/handler.ts` beside tester WRITE on `tests/search/handler.test.ts`, both given the same CONTRACT → tester VERIFY and reviewer in one message → one fix round for a MEDIUM finding → report.
 
 **MEDIUM/LARGE: saved searches with storage, API and UI.**
-Architect writes approach, contracts, task ownership and waves to `plan.md` → W1 API and tests, W2 UI, then the serial integration task for the route registry → tester VERIFY plus two reviewers with a FOCUS each (correctness; security) → fix rounds → report. A job this size may start from a spec under `.kiro/specs/saved-searches/`; see [Specs](#specs).
+Architect writes approach, contracts, task ownership and waves to `plan.md` → W1 API and tests, W2 UI, then the serial integration task for the route registry → tester VERIFY plus two reviewers with a FOCUS each (correctness; security) → fix rounds → report. A job this size may start from a spec; see [Specs](#specs).
 
 **BUG: CI fails on "monthly report includes the last day of the month".**
 Debugger gets MODE DIAGNOSE, the failing command, the assertion text verbatim and the fixture path. It writes `repro.json`, proves the boundary error, fixes it and adds a regression test → tester VERIFY runs the gate and writes `verdict.json` → reviewer writes `review.md` → report.
@@ -229,31 +229,17 @@ Both repair loops evaluate their stop condition after an iteration, so the body 
 
 ## Specs
 
-A `MEDIUM/LARGE` job should start from a spec when it spans more than one wave, crosses several modules or layers, needs sign-off before code exists, or will be handed to another session. A `SMALL` job does not need one.
+Spec-first is optional. For a `MEDIUM/LARGE` job that spans more than one wave, crosses several modules, needs sign-off before code exists or will be handed to another session, either use the Kiro IDE's own spec flow or add `.kiro/specs/<feature>/` yourself with three files:
 
-Create `.kiro/specs/<feature>/` by copying the three files from `_template` and replacing every placeholder:
+1. `requirements.md`: one behaviour per requirement in EARS form — `WHEN <event> THE system SHALL <response>` — plus Given/When/Then acceptance scenarios whose ids become the hand-off contract.
+2. `design.md`: `APPROACH`, `CONTRACTS`, `TASKS`, `WAVES`, `INTEGRATION`, `VERIFY ALL`, `RISKS`, `UNKNOWNS`, mirroring the architect's plan so a plan can be pasted in without translation.
+3. `tasks.md`: one block per task, tagged `[implementer]`, `[tester]` or `[debugger]`, with `OWNS:`, `READS:`, `DO:`, `ACCEPT:`, `VERIFY:` and `DEPENDS:`.
 
-1. `requirements.md`: one behavior per requirement, in EARS form: `WHEN <event> THE system SHALL <response>`. Non-functional requirements add a measurable target. Acceptance scenarios are Given/When/Then blocks, and their `AC` ids are the hand-off contract: implementers copy the scenarios they cover into `ACCEPTANCE CRITERIA`, and the tester turns the same ids into tests.
-2. `design.md`: `APPROACH`, `CONTRACTS`, `TASKS`, `WAVES`, `INTEGRATION`, `VERIFY ALL`, `RISKS`, `UNKNOWNS`. The sections mirror the architect's plan, so a plan can be pasted in without translation.
-3. `tasks.md`: one block per task, tagged `[implementer]`, `[tester]` or `[debugger]`, with `OWNS:`, `READS:`, `DO:`, `ACCEPT:`, `VERIFY:` and `DEPENDS:`. See [the tasks template](../.kiro/specs/_template/tasks.md) for the exact format and the wave rules.
-
-The spec's task list is the wave plan; it does not get a second translation step.
-
-| Spec element | Becomes |
-|---|---|
-| `## W1` … `## Wn` | The waves. One message per wave, at most 4 writers, each wave starting only after the previous reports are read. |
-| A task block | `briefs/T<n>.md`: `OWNS:` → `FILES YOU OWN`, `READS:` → `READ FOR PATTERNS`, `DO:` → `GOAL` and `CONTEXT`, `ACCEPT:` → numbered `ACCEPTANCE CRITERIA`, `VERIFY:` → `VERIFY`, `DEPENDS:` → `PARALLEL`. |
-| `## CONTRACTS` | The one `CONTRACT` text pasted unchanged into every brief in the wave. |
-| A wave's shared files | The serial integration task after that wave. |
-| `## VERIFY ALL` | The tester VERIFY brief and the gate order: typecheck, lint, tests, build. |
-| A `[tester]` task | Tester WRITE in the same wave as the implementers, same `CONTRACT`, test files only. |
-| A `[debugger]` task | Debugger `DIAGNOSE` with the symptom, error text and reproduction steps. |
-
-A checked box in `tasks.md` means built and verified, not merely attempted. The spec is done when `VERIFY ALL` is green and the review passes; the orchestrator's `report.md` then cites the spec directory rather than repeating the plan.
+The spec's task list is the wave plan; it does not get a second translation step. `OWNS:` becomes `FILES YOU OWN`, the `AC` ids become `ACCEPTANCE CRITERIA` and tests, and a checked box means built and verified, not merely attempted. A `SMALL` job does not need a spec.
 
 ## Escalation
 
-The orchestrator stops and asks the human in four situations. The hard rules behind them are in [boundaries.md](../.kiro/steering/boundaries.md).
+The orchestrator stops and asks the human in four situations. The hard rules behind them are in [orchestration.md](../.kiro/steering/orchestration.md) under "Who may write what".
 
 | Trigger | What the orchestrator does |
 |---|---|

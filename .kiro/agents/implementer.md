@@ -6,7 +6,6 @@ tools: ["read", "write", "shell"]
 excludedTools: []
 resources:
   - file://.kiro/steering/**/*.md
-  - skill://.kiro/skills/**/SKILL.md
 permissions:
   rules:
     - { capability: fs_write, match: [".kiro/settings/**", ".kiro/hooks/**", ".kiro/agents/**", ".kiro/steering/**"], effect: deny }

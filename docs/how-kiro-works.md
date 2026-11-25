@@ -1,6 +1,6 @@
 # How Kiro works in this repository
 
-Kiro reads a project-root `.kiro/` directory. Every mechanism this repository relies on lives there as plain files: agent profiles, steering rules, hook manifests, skills, spec templates, permission rules and workflow recipes. This document explains each mechanism well enough that you can build a new workflow for Kiro without guessing at a schema.
+Kiro reads a project-root `.kiro/` directory. Every mechanism this repository relies on lives there as plain files: agent profiles, steering rules, hook manifests, permission rules and workflow recipes. This document explains each mechanism well enough that you can build a new workflow for Kiro without guessing at a schema. Skills and specs are Kiro mechanisms too; this repository ships neither, and both are described below as extension points.
 
 The team's method (tracks, waves, the eleven brief sections, the failure ladder) is a separate concern, documented in [.kiro/steering/orchestration.md](../.kiro/steering/orchestration.md).
 
@@ -11,15 +11,13 @@ The team's method (tracks, waves, the eleven brief sections, the failure ladder)
 | `.kiro/agents/*.md` | One custom agent per file: YAML frontmatter plus the system prompt as the Markdown body. | When a session starts with that agent, for example `kiro-cli chat --agent orchestrator`. |
 | `.kiro/steering/*.md` | Always-on rule documents. | By each agent's `resources` glob; no inclusion frontmatter in this repository. |
 | `.kiro/hooks/*.json` | Hook manifests, with their scripts in `.kiro/hooks/scripts/`. | Before a matched tool call runs. |
-| `.kiro/skills/*/SKILL.md` | Procedure documents with two-field frontmatter. | Metadata always through a skill glob; the body only on demand. |
-| `.kiro/specs/_template/` | Requirements, design and tasks templates for feature-sized work. | When a feature directory is copied from the template. |
 | `.kiro/workflows/*.workflow.json` | Declarative recipes for unattended runs. | When the client runs the named recipe. |
 | `.kiro/settings/permissions.yaml` | Workspace-level capability policy, the source of record. | As policy source; Kiro loads rules from your user-scoped file (see Permissions). |
 | `.kiro/orchestration/<slug>/` | Runtime artifacts: plan, briefs, reviews, verdicts, reproductions, report. | Written during a job; gitignored. |
 
 The same tree configures every Kiro surface: the IDE (Windows, macOS, Linux), the CLI, the VS Code extension and Kiro Web. Nothing here is surface-specific. The one per-client step is enabling workflow recipes: in the IDE, Workspace Configuration → Workflows, which sets `kiroAgent.workflows.enabled`; in the CLI, `/settings features`.
 
-Because configuration is plain files, the repository gate `./scripts/validate.sh` can check it with `bash` and `python3` alone, without a Kiro process. The gate parses JSON and YAML, checks agent and skill frontmatter, resolves workflow agent references, checks recipe tokens and node ids, smoke-tests the hooks, resolves Markdown links, and scans for secret-shaped strings.
+Because configuration is plain files, the repository gate `./scripts/validate.sh` can check it with `bash` and `python3` alone, without a Kiro process. The gate parses JSON and YAML, checks agent frontmatter, resolves workflow agent references, checks recipe tokens and node ids, smoke-tests the hooks, resolves Markdown links, and scans for secret-shaped strings.
 
 ## Custom agents
 
@@ -31,7 +29,7 @@ A custom agent is one Markdown file under `.kiro/agents/`. The YAML frontmatter 
 | `description` | What the agent does and when to use it; shown in agent pickers and read by the lead. |
 | `tools` | Selectors the agent may use: `read`, `write`, `shell`, `subagent`. An agent without `subagent` cannot delegate. |
 | `excludedTools` | Subtracts a selector even when a broader tool set or an engine default would include it. |
-| `resources` | `file://` and `skill://` globs loaded for this agent. All eight profiles load `.kiro/steering/**/*.md` and `.kiro/skills/**/SKILL.md`. |
+| `resources` | `file://` and `skill://` globs loaded for this agent. All eight profiles load exactly `.kiro/steering/**/*.md`. |
 | `permissions.rules` | Per-agent rules of the form `{ capability, match, effect, exclude }`; `match` is optional and `effect` is `allow`, `ask` or `deny`; `exclude` is optional glob patterns that must NOT match (the "everything except" form). |
 | `model` | The model tier for this profile. Every shipped agent sets one; see [Models](../README.md#models). |
 | `welcomeMessage` | The line the agent shows when a session opens. |
@@ -47,7 +45,6 @@ tools: ["read", "write"]
 excludedTools: ["shell"]
 resources:
   - file://.kiro/steering/**/*.md
-  - skill://.kiro/skills/**/SKILL.md
 permissions:
   rules:
     - { capability: fs_write, match: [".kiro/orchestration/**"], effect: allow }
@@ -88,14 +85,12 @@ A denied call reaches the child as a refusal it can work around, log, or report 
 
 ## Steering
 
-Steering files are persistent rule documents. In vanilla Kiro a steering file may declare an inclusion mode in frontmatter (`always`, `fileMatch`, `manual`). The four files here carry no frontmatter at all; each agent loads the whole directory through `file://.kiro/steering/**/*.md` in its `resources`. The trade-off: the rules are always on for every member of this team, but a rule only reaches the agents whose resources glob loads it.
+Steering files are persistent rule documents. In vanilla Kiro a steering file may declare an inclusion mode in frontmatter (`always`, `fileMatch`, `manual`). The two files here carry no frontmatter at all; each agent loads the whole directory through `file://.kiro/steering/**/*.md` in its `resources`. The trade-off: the rules are always on for every member of this team, but a rule only reaches the agents whose resources glob loads it.
 
 | File | Defines |
 |---|---|
-| [orchestration.md](../.kiro/steering/orchestration.md) | The team roster, the five tracks, wave rules, the fix-round budget and the failure ladder. |
-| `briefing.md` | The eleven brief sections, the `MODE` values, the report envelope and the four `RESULT` values. |
-| `verification.md` | Gate order, severities, the verdict token and the runtime artifacts. |
-| `boundaries.md` | Write authority per role, git and dependency rules, private code, tests and secrets. |
+| [orchestration.md](../.kiro/steering/orchestration.md) | The team roster, the five tracks, wave rules, the fix-round budget and the failure ladder; also who may write what, and the git, dependency, private-code, test and secret rules. |
+| [briefing.md](../.kiro/steering/briefing.md) | The eleven brief sections, the `MODE` values, the report envelope and the four `RESULT` values; also evidence, gate order, severities, the verdict token and the runtime artifacts. |
 
 The separation is deliberate: an agent profile holds its role and process, while steering holds the rules every role shares. Change a track definition once and all eight agents follow it.
 
@@ -152,52 +147,11 @@ The permission engine and the hooks are independent layers with different failur
 
 ## Skills
 
-A skill is a directory under `.kiro/skills/` containing `SKILL.md`. The frontmatter carries exactly two fields, `name` and `description`; the gate rejects anything else. The directory name must equal `name`, and the description starts with `Use when`, because the description is the trigger the model reads, not a summary for humans.
-
-```yaml
----
-name: verification
-description: Use when deciding what counts as evidence and how to run the gate.
----
-```
-
-Source: `.kiro/skills/verification/SKILL.md`.
-
-Skills use progressive disclosure. Because every agent's `resources` includes `skill://.kiro/skills/**/SKILL.md`, the metadata sits in context; the body is loaded only when the model decides the skill applies. The body can therefore be a full procedure without spending context on every turn.
-
-The repository ships three first-party skills: `orchestrate` (pick a track and build the wave plan), `briefing` (write one worker's brief) and `verification` (judge evidence and run the gate). Each is a procedure with a checklist and anti-patterns, and each names a steering file as the authority, so a procedure can be revised without changing the rule it implements.
+A skill is a directory under `.kiro/skills/` containing `SKILL.md` whose frontmatter carries exactly two fields, `name` and `description`; the directory name must equal `name`, and the description starts with `Use when`, because the description is the trigger the model reads. An agent reaches skills through a `skill://.kiro/skills/**/SKILL.md` entry in its `resources`: the metadata sits in context, and the body loads only when the model decides the skill applies, so a skill can hold a full procedure without spending context every turn. This repository ships no skills — every procedure it needs is in the steering files. Adding your own `.kiro/skills/<name>/SKILL.md` and a `skill://` glob in an agent's `resources` is the extension point.
 
 ## Specs
 
-Specs live under `.kiro/specs/<feature>/` and come in three files:
-
-- `requirements.md`: what must be true. Functional and non-functional requirements use the EARS form `WHEN <event> THE system SHALL <response>`, one behaviour per id, plus Given/When/Then acceptance scenarios that name the requirement they prove.
-- `design.md`: how the work splits so parallel writers can build it. Its sections mirror the architect's plan: `APPROACH`, `CONTRACTS`, `TASKS`, `WAVES`, `INTEGRATION`, `VERIFY ALL`, `RISKS`, `UNKNOWNS`.
-- `tasks.md`: the task list with one role tag per task, an `OWNS:` file list, numbered acceptance criteria, an exact `VERIFY` command and wave headings.
-
-The template carries a ceremony dial in `requirements.md`:
-
-```yaml
----
-depth: standard
-# prototype | standard | production — the ceremony dial for this spec:
-#   prototype  = a short spec; no separate design; tasks optional.
-#   standard   = this set: requirements + design + tasks (default for feature-sized work).
-#   production = this set plus the repository's review, security and readiness gates.
----
-```
-
-Source: `.kiro/specs/_template/requirements.md`.
-
-The EARS row format keeps a requirement testable and gives the acceptance criteria and the tests a shared id:
-
-```markdown
-| FR-1 | WHEN `<event>` THE system SHALL `<response>`. | `<issue, brief, or user request>` |
-```
-
-Source: `.kiro/specs/_template/requirements.md`.
-
-Specs are optional for a small change. They pay off when the job is feature-sized: the `AC` ids become the hand-off contract, each implementer copies the scenarios it covers into its brief's `ACCEPTANCE CRITERIA`, and `tester` in `WRITE` mode turns the same ids into tests.
+Specs are an optional Kiro mechanism, not part of this configuration: Kiro's spec flow, or a hand-written spec directory, keeps requirements, design and tasks next to each other for feature-sized work. This repository ships no spec templates. Adding `.kiro/specs/<feature>/` is the extension point: `requirements.md` in EARS form (`WHEN <event> THE system SHALL <response>`), `design.md` with approach, contracts and waves, and `tasks.md` with one block per task and its `OWNS:` list. [The orchestration guide](orchestration-guide.md#specs) explains the format; a small change does not need a spec.
 
 ## Permissions
 
@@ -398,6 +352,6 @@ The Kiro surface is larger than this repository needs. Three parts are deliberat
 
 - **Watch nodes.** Kiro can watch a file or glob and start work when it changes. Not used: the triggers here are a human request and an explicit run, and a watcher would fire while writers are mid-edit.
 - **MCP servers.** Kiro can attach Model Context Protocol servers for external tools. Not used: the team works through files, shell and git, and an external tool surface would widen the permission model without adding a task.
-- **Powers.** Kiro powers bundle steering, skills and MCP servers for a domain. Not used: the three first-party skills are small, and every agent already loads the steering directory.
+- **Powers.** Kiro powers bundle steering, skills and MCP servers for a domain. Not used: no skill bundle is needed here, and every agent already loads the steering directory.
 
 Other variants of the workflow schema are available but absent from the shipped recipes: `sequence` nodes, the `any` join policy, and `completionSignal` stop conditions. They are documented above so a recipe author knows the surface; adding one is a recipe change, not a new mechanism. `captureOutput` stays at its default except where a step's handoff is its file artifact: `plan` and the troubleshoot `repro` step set `"captureOutput": false`, and so do the `verify` and `re-verify` gate steps, whose record is `gate.json`.

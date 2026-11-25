@@ -9,7 +9,7 @@
 # Checks:
 #   a. every .kiro/**/*.json parses
 #   b. .kiro/settings/permissions.yaml parses as YAML
-#   c. agent and skill frontmatter is present and consistent
+#   c. agent frontmatter is present and consistent
 #   d. workflow agent references exist and are not Kiro-reserved names
 #   e. workflow recipes: tokens, unique node ids, node budget, parallel rules
 #   f. hook manifests, hook scripts, and guard smoke tests
@@ -100,7 +100,7 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# c. agent and skill frontmatter
+# c. agent frontmatter
 # ---------------------------------------------------------------------------
 c_out=""
 if c_out=$(python3 - 2>&1 <<'PY'
@@ -166,41 +166,18 @@ def check_agent(path):
         problems.append(f"{path}: description is empty")
 
 
-def check_skill(path):
-    stem = os.path.basename(os.path.dirname(path))
-    block = read_frontmatter(path)
-    if block is None:
-        problems.append(f"{path}: missing or unclosed YAML frontmatter")
-        return
-    fields = top_level_fields(block)
-    missing = sorted({"name", "description"} - set(fields))
-    extra = sorted(set(fields) - {"name", "description"})
-    if missing:
-        problems.append(f"{path}: skill frontmatter is missing: {', '.join(missing)}")
-    if extra:
-        problems.append(
-            f"{path}: skill frontmatter must contain only name and description; "
-            f"unexpected: {', '.join(extra)}"
-        )
-    name = unquote(fields.get("name", ""))
-    if name and name != stem:
-        problems.append(f"{path}: name '{name}' does not match directory '{stem}'")
-
-
 for agent_path in sorted(glob.glob(".kiro/agents/*.md")):
     check_agent(agent_path)
-for skill_path in sorted(glob.glob(".kiro/skills/*/SKILL.md")):
-    check_skill(skill_path)
 
 for problem in problems:
     print(problem)
 sys.exit(1 if problems else 0)
 PY
 ); then
-  pass "c. agent and skill frontmatter is valid"
+  pass "c. agent frontmatter is valid"
 else
   show_output "$c_out"
-  fail "c. agent or skill frontmatter is invalid"
+  fail "c. agent frontmatter is invalid"
 fi
 
 # ---------------------------------------------------------------------------
