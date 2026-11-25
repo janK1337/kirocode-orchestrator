@@ -1,7 +1,7 @@
 ---
 name: implementer-alt
 description: "Fallback implementer on a different model: last rung of the failure ladder, and private/client code."
-model: "claude-haiku-5.5"  # deliberately a different, cheaper tier than implementer — swap per: kiro-cli chat --list-models
+model: "claude-sonnet-5.5"  # deliberately a different, STRONGER tier than implementer — the ladder escalates: Haiku attempt, Opus diagnosis, Sonnet retry; swap per kiro-cli chat --list-models
 tools: ["read", "write", "shell"]
 excludedTools: []
 resources:

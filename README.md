@@ -92,10 +92,12 @@ Each agent pins its tier in `model:` frontmatter; all three are Active in Kiro a
 | Agents | Model | Chosen for |
 |---|---|---|
 | `orchestrator`, `architect`, `reviewer`, `debugger` | `claude-opus-5.5` | Planning, independent review and root-cause diagnosis, where a weak answer costs a whole wave. |
-| `explorer`, `implementer`, `tester` | `claude-sonnet-5.5` | Balanced work: search, implementation, the gate. |
-| `implementer-alt` | `claude-haiku-5.5` | The cheapest tier, and deliberately not the primary implementer's model. |
+| `explorer`, `tester`, `implementer-alt` | `claude-sonnet-5.5` | Balanced work: search, the gate, and the stronger retry on a different model. |
+| `implementer` | `claude-haiku-5.5` | The volume role: scoped briefs, cheap and fast, with every change verified independently. |
 
-The failure ladder steps up in capability: when the implementer (Sonnet) fails, the debugger takes the root-cause diagnosis to Opus, then `implementer-alt` retries on a cheap, different Haiku — its work still verified by the gate and the reviewer.
+The failure ladder is a capability gradient: when the implementer (Haiku) fails, the debugger takes the root-cause diagnosis to Opus, then `implementer-alt` retries on a stronger, different Sonnet — every rung's work still verified by the gate and the reviewer.
+
+The implementer is the highest-volume role: Haiku keeps the waves cheap at 0.06x, and its work is always gate- and reviewer-verified; swap that one `model:` line back if a project needs a stronger implementer.
 
 The three 5.5 tiers require a paid plan (Pro and higher). On the Free plan, delete the `model:` lines and use Auto, which routes to Sonnet-class quality or better.
 

@@ -1,7 +1,7 @@
 ---
 name: implementer
 description: Implements ONE scoped task from a written brief in exactly the files it owns, verifies, reports. Several run in parallel on disjoint files.
-model: "claude-sonnet-5.5"
+model: "claude-haiku-5.5"  # the volume role: scoped briefs, cheap and fast; the gate and reviewer verify the work
 tools: ["read", "write", "shell"]
 excludedTools: []
 resources:
