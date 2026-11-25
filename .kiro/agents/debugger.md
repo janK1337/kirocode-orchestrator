@@ -1,7 +1,7 @@
 ---
 name: debugger
 description: Reproduces a bug, proves the root cause with evidence, applies the minimal fix plus a regression test.
-model: "claude-sonnet-5.5"
+model: "claude-opus-5.5"
 tools: ["read", "write", "shell"]
 excludedTools: []
 resources:

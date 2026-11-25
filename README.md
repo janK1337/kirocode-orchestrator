@@ -91,9 +91,15 @@ Each agent pins its tier in `model:` frontmatter; all three are Active in Kiro a
 
 | Agents | Model | Chosen for |
 |---|---|---|
-| `orchestrator`, `architect`, `reviewer` | `claude-opus-5.5` | Planning and independent review, where a weak answer costs a whole wave. |
-| `explorer`, `implementer`, `tester`, `debugger` | `claude-sonnet-5.5` | Balanced work: search, implementation, the gate, diagnosis. |
+| `orchestrator`, `architect`, `reviewer`, `debugger` | `claude-opus-5.5` | Planning, independent review and root-cause diagnosis, where a weak answer costs a whole wave. |
+| `explorer`, `implementer`, `tester` | `claude-sonnet-5.5` | Balanced work: search, implementation, the gate. |
 | `implementer-alt` | `claude-haiku-5.5` | The cheapest tier, and deliberately not the primary implementer's model. |
+
+The failure ladder steps up in capability: when the implementer (Sonnet) fails, the debugger takes the root-cause diagnosis to Opus, then `implementer-alt` retries on a cheap, different Haiku — its work still verified by the gate and the reviewer.
+
+The three 5.5 tiers require a paid plan (Pro and higher). On the Free plan, delete the `model:` lines and use Auto, which routes to Sonnet-class quality or better.
+
+All three serve both US and EU profiles; on an EU profile, requests are processed in EU regions.
 
 If your account lacks one of these models, run `kiro-cli chat --list-models` and edit the `model:` lines in `.kiro/agents/*.md`. Delete a line to inherit the session default.
 
