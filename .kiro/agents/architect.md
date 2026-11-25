@@ -1,6 +1,7 @@
 ---
 name: architect
 description: "Read-only planner for MEDIUM/LARGE work: approach, contracts between tasks, tasks with file ownership, parallel waves, risks."
+model: "claude-opus-5.5"
 tools: ["read", "write"]
 excludedTools: ["shell"]
 resources:

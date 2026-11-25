@@ -1,6 +1,7 @@
 ---
 name: reviewer
 description: Reviews a change for bugs, security, edge cases and unmet acceptance criteria; accepts a FOCUS. Read-only.
+model: "claude-opus-5.5"
 tools: ["read", "write", "shell"]
 excludedTools: []
 resources:

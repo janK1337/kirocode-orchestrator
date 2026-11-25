@@ -1,6 +1,7 @@
 ---
 name: implementer
 description: Implements ONE scoped task from a written brief in exactly the files it owns, verifies, reports. Several run in parallel on disjoint files.
+model: "claude-sonnet-5.5"
 tools: ["read", "write", "shell"]
 excludedTools: []
 resources:

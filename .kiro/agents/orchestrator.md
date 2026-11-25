@@ -1,6 +1,7 @@
 ---
 name: orchestrator
 description: Sizes the job, plans, runs subagents in parallel waves, checks their evidence, reports back. Never edits code or runs commands.
+model: "claude-opus-5.5"
 tools: ["read", "write", "subagent"]
 excludedTools: ["shell"]
 resources:

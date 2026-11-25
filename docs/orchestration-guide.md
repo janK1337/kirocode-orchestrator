@@ -16,19 +16,19 @@ Pick the lightest track that fits and name it in your first line. Ties go to the
 | A new feature, several modules or layers, or an approach that is not yet clear. | `MEDIUM/LARGE` | Architect → plan → waves → one serial integration task → checks → fix rounds. | A plan with task ownership, then the written change and tests. |
 | A bug report, a crash or a failing check. | `BUG` | Debugger with the exact symptom, error text and repro steps → tester VERIFY and reviewer. | A minimal fix, a regression test and `repro.json`. |
 
-**QUESTION — "Where are HTTP routes registered?"**
+**QUESTION: "Where are HTTP routes registered?"**
 Two explorers in one message: one maps the router files, one returns the test, lint and build commands. No architect is needed for a question this small. The answer cites `src/http/app.ts:24` and `src/http/routes.ts:7`, and nothing in the tree changes.
 
-**TRIVIAL — rename `fetchUser` to `getUser`.**
+**TRIVIAL: rename `fetchUser` to `getUser`.**
 One implementer owns `src/users/api.ts` and `src/users/page.tsx`. The brief carries GOAL, FILES YOU OWN, ACCEPTANCE CRITERIA and VERIFY; no plan and no review, because the rename touches no auth, payment or user data. `npm run typecheck && npm test -- users` passes and its output is the evidence.
 
-**SMALL — add a `limit` parameter to the existing search endpoint.**
+**SMALL: add a `limit` parameter to the existing search endpoint.**
 Two explorers (handler and test conventions) → a one-wave plan in `plan.md` → implementer on `src/search/handler.ts` beside tester WRITE on `tests/search/handler.test.ts`, both given the same CONTRACT → tester VERIFY and reviewer in one message → one fix round for a MEDIUM finding → report.
 
-**MEDIUM/LARGE — saved searches with storage, API and UI.**
+**MEDIUM/LARGE: saved searches with storage, API and UI.**
 Architect writes approach, contracts, task ownership and waves to `plan.md` → W1 API and tests, W2 UI, then the serial integration task for the route registry → tester VERIFY plus two reviewers with a FOCUS each (correctness; security) → fix rounds → report. A job this size may start from a spec under `.kiro/specs/saved-searches/`; see [Specs](#specs).
 
-**BUG — CI fails on "monthly report includes the last day of the month".**
+**BUG: CI fails on "monthly report includes the last day of the month".**
 Debugger gets MODE DIAGNOSE, the failing command, the assertion text verbatim and the fixture path. It writes `repro.json`, proves the boundary error, fixes it and adds a regression test → tester VERIFY runs the gate and writes `verdict.json` → reviewer writes `review.md` → report.
 
 ## Writing a brief
@@ -53,7 +53,7 @@ Two rules decide whether a brief is usable at all. The `CONTRACT` comes from one
 
 ### Example brief
 
-The block below is one complete brief for a SMALL task in a made-up Express app. It is an example, and every path in it belongs to that project. Note the numbered criteria, the exact commands, and that the test file is named because no tester shares this wave.
+The block below is one complete brief for a SMALL task in a made-up Express app. Every path in it belongs to that project. The criteria are numbered, the commands are exact, and the test file is named because no tester shares this wave.
 
 ```
 GOAL: Every HTTP request to the API carries a request id that is echoed to the client and included in exactly one access log line.
@@ -107,10 +107,10 @@ The orchestrator reads the envelope, not the prose above it. Each section has on
 
 The four `RESULT` values mean exactly this:
 
-- `done` — every acceptance criterion is met and the `VERIFY` commands passed.
-- `partial` — some criteria are met; the rest are listed in `OPEN`.
-- `blocked` — the task cannot proceed; the blocker and its exact error are in `OPEN`.
-- `needs-context` — the brief lacks a fact the worker cannot establish itself; it names that fact rather than guessing.
+- `done`: every acceptance criterion is met and the `VERIFY` commands passed.
+- `partial`: some criteria are met, and the rest are listed in `OPEN`.
+- `blocked`: the task cannot proceed. The blocker and its exact error are in `OPEN`.
+- `needs-context`: the brief lacks a fact the worker cannot establish itself. It names that fact rather than guessing.
 
 Evidence is a command name plus output, quoted. "Tests pass" is not evidence; `Tests  6 passed (6)` is. Unverified work is worse than missing work, because it looks finished. A report that claims success without command results is treated as unverified, and the task is re-briefed with the gate commands spelled out.
 
@@ -233,9 +233,9 @@ A `MEDIUM/LARGE` job should start from a spec when it spans more than one wave, 
 
 Create `.kiro/specs/<feature>/` by copying the three files from `_template` and replacing every placeholder:
 
-1. `requirements.md` — one behavior per requirement, in EARS form: `WHEN <event> THE system SHALL <response>`. Non-functional requirements add a measurable target. Acceptance scenarios are Given/When/Then blocks, and their `AC` ids are the hand-off contract: implementers copy the scenarios they cover into `ACCEPTANCE CRITERIA`, and the tester turns the same ids into tests.
-2. `design.md` — `APPROACH`, `CONTRACTS`, `TASKS`, `WAVES`, `INTEGRATION`, `VERIFY ALL`, `RISKS`, `UNKNOWNS`. The sections mirror the architect's plan, so a plan can be pasted in without translation.
-3. `tasks.md` — one block per task, tagged `[implementer]`, `[tester]` or `[debugger]`, with `OWNS:`, `READS:`, `DO:`, `ACCEPT:`, `VERIFY:` and `DEPENDS:`. See [the tasks template](../.kiro/specs/_template/tasks.md) for the exact format and the wave rules.
+1. `requirements.md`: one behavior per requirement, in EARS form: `WHEN <event> THE system SHALL <response>`. Non-functional requirements add a measurable target. Acceptance scenarios are Given/When/Then blocks, and their `AC` ids are the hand-off contract: implementers copy the scenarios they cover into `ACCEPTANCE CRITERIA`, and the tester turns the same ids into tests.
+2. `design.md`: `APPROACH`, `CONTRACTS`, `TASKS`, `WAVES`, `INTEGRATION`, `VERIFY ALL`, `RISKS`, `UNKNOWNS`. The sections mirror the architect's plan, so a plan can be pasted in without translation.
+3. `tasks.md`: one block per task, tagged `[implementer]`, `[tester]` or `[debugger]`, with `OWNS:`, `READS:`, `DO:`, `ACCEPT:`, `VERIFY:` and `DEPENDS:`. See [the tasks template](../.kiro/specs/_template/tasks.md) for the exact format and the wave rules.
 
 The spec's task list is the wave plan; it does not get a second translation step.
 

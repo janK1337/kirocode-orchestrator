@@ -2,7 +2,7 @@
 
 Kiro reads a project-root `.kiro/` directory. Every mechanism this repository relies on lives there as plain files: agent profiles, steering rules, hook manifests, skills, spec templates, permission rules and workflow recipes. This document explains each mechanism well enough that you can build a new workflow for Kiro without guessing at a schema.
 
-The team's method — tracks, waves, the eleven brief sections, the failure ladder — is a separate concern and lives in [.kiro/steering/orchestration.md](../.kiro/steering/orchestration.md).
+The team's method (tracks, waves, the eleven brief sections, the failure ladder) is a separate concern, documented in [.kiro/steering/orchestration.md](../.kiro/steering/orchestration.md).
 
 ## Overview
 
@@ -17,7 +17,7 @@ The team's method — tracks, waves, the eleven brief sections, the failure ladd
 | `.kiro/settings/permissions.yaml` | Workspace-level capability policy, the source of record. | As policy source; Kiro loads rules from your user-scoped file (see Permissions). |
 | `.kiro/orchestration/<slug>/` | Runtime artifacts: plan, briefs, reviews, verdicts, reproductions, report. | Written during a job; gitignored. |
 
-The same tree is the configuration for every Kiro surface: the IDE, the CLI (v3), and the Web and Mobile clients. Nothing in this repository is surface-specific. The one per-client step is enabling workflow recipes: in the IDE, Workspace Configuration → Workflows, which sets `kiroAgent.workflows.enabled`; in the CLI, `/settings features`.
+The same tree configures every Kiro surface: the IDE (Windows, macOS, Linux), the CLI, the VS Code extension and Kiro Web. Nothing here is surface-specific. The one per-client step is enabling workflow recipes: in the IDE, Workspace Configuration → Workflows, which sets `kiroAgent.workflows.enabled`; in the CLI, `/settings features`.
 
 Because configuration is plain files, the repository gate `./scripts/validate.sh` can check it with `bash` and `python3` alone, without a Kiro process. The gate parses JSON and YAML, checks agent and skill frontmatter, resolves workflow agent references, checks recipe tokens and node ids, smoke-tests the hooks, resolves Markdown links, and scans for secret-shaped strings.
 
@@ -33,7 +33,7 @@ A custom agent is one Markdown file under `.kiro/agents/`. The YAML frontmatter 
 | `excludedTools` | Subtracts a selector even when a broader tool set or an engine default would include it. |
 | `resources` | `file://` and `skill://` globs loaded for this agent. All eight profiles load `.kiro/steering/**/*.md` and `.kiro/skills/**/SKILL.md`. |
 | `permissions.rules` | Per-agent rules of the form `{ capability, match, effect, exclude }`; `match` is optional and `effect` is `allow`, `ask` or `deny`; `exclude` is optional glob patterns that must NOT match (the "everything except" form). |
-| `model` | Optional model override. Only `implementer-alt` sets it, as a placeholder. |
+| `model` | The model tier for this profile. Every shipped agent sets one; see [Models](../README.md#models). |
 | `welcomeMessage` | The line the agent shows when a session opens. |
 
 A complete profile, copied from the shipped file:
@@ -42,6 +42,7 @@ A complete profile, copied from the shipped file:
 ---
 name: explorer
 description: "Fast read-only codebase search: files, conventions and the exact test/lint/build commands. Several run in parallel."
+model: "claude-sonnet-5.5"
 tools: ["read", "write"]
 excludedTools: ["shell"]
 resources:
@@ -66,13 +67,14 @@ The lead is the only profile with the delegation tool:
 ---
 name: orchestrator
 description: Sizes the job, plans, runs subagents in parallel waves, checks their evidence, reports back. Never edits code or runs commands.
+model: "claude-opus-5.5"
 tools: ["read", "write", "subagent"]
 excludedTools: ["shell"]
 ```
 
 Source: `.kiro/agents/orchestrator.md` (excerpt).
 
-The other seven profiles are leaves. They read and write — and, for the four builder roles (implementer, implementer-alt, tester, debugger), run commands — according to their own rules, but they cannot spawn further agents.
+The other seven profiles are leaves. They read and write according to their own rules, and the four builder roles (implementer, implementer-alt, tester, debugger) also run commands, but none of them can spawn further agents.
 
 ## Delegation with the subagent tool
 
@@ -86,7 +88,7 @@ A denied call reaches the child as a refusal it can work around, log, or report 
 
 ## Steering
 
-Steering files are persistent rule documents. In vanilla Kiro a steering file may declare an inclusion mode in frontmatter (`always`, `fileMatch`, `manual`). The four files here carry no frontmatter at all; each agent loads the whole directory through `file://.kiro/steering/**/*.md` in its `resources`. The trade-off is worth naming: the rules are always-on for every member of this team, but a rule is only as universal as the resources glob of the agents that load it.
+Steering files are persistent rule documents. In vanilla Kiro a steering file may declare an inclusion mode in frontmatter (`always`, `fileMatch`, `manual`). The four files here carry no frontmatter at all; each agent loads the whole directory through `file://.kiro/steering/**/*.md` in its `resources`. The trade-off: the rules are always on for every member of this team, but a rule only reaches the agents whose resources glob loads it.
 
 | File | Defines |
 |---|---|
@@ -169,9 +171,9 @@ The repository ships three first-party skills: `orchestrate` (pick a track and b
 
 Specs live under `.kiro/specs/<feature>/` and come in three files:
 
-- `requirements.md` — what must be true. Functional and non-functional requirements use the EARS form `WHEN <event> THE system SHALL <response>`, one behaviour per id, plus Given/When/Then acceptance scenarios that name the requirement they prove.
-- `design.md` — how the work splits so parallel writers can build it. Its sections mirror the architect's plan: `APPROACH`, `CONTRACTS`, `TASKS`, `WAVES`, `INTEGRATION`, `VERIFY ALL`, `RISKS`, `UNKNOWNS`.
-- `tasks.md` — the task list with one role tag per task, an `OWNS:` file list, numbered acceptance criteria, an exact `VERIFY` command and wave headings.
+- `requirements.md`: what must be true. Functional and non-functional requirements use the EARS form `WHEN <event> THE system SHALL <response>`, one behaviour per id, plus Given/When/Then acceptance scenarios that name the requirement they prove.
+- `design.md`: how the work splits so parallel writers can build it. Its sections mirror the architect's plan: `APPROACH`, `CONTRACTS`, `TASKS`, `WAVES`, `INTEGRATION`, `VERIFY ALL`, `RISKS`, `UNKNOWNS`.
+- `tasks.md`: the task list with one role tag per task, an `OWNS:` file list, numbered acceptance criteria, an exact `VERIFY` command and wave headings.
 
 The template carries a ceremony dial in `requirements.md`:
 
@@ -276,7 +278,7 @@ The shell deny list covers destructive git and infrastructure operations: force 
 
 The baseline also declares capabilities the team does not currently use, such as `mcp`, `web_fetch` and `web_search`. Declaring them keeps an undeclared capability from falling through to an engine default that might resolve to `ask`.
 
-One operational caveat is worth repeating here:
+One operational caveat:
 
 > Kiro CLI's "always allow" approval flow rewrites this file to persist the choice and may strip every comment in it. The rules survive; the rationale may not.
 
@@ -288,10 +290,10 @@ That is why the policy's reasoning is documented in this file as well. If the he
 
 A recipe is a JSON file at `.kiro/workflows/<name>.workflow.json`. It has four root fields:
 
-- `name` — the recipe name used by `/workflow run`.
-- `description` — what the recipe covers, including its fixed shape and when to use the interactive orchestrator instead.
-- `inputs` — a map from a bare input name to a type hint: `prompt`, `file` or `string`.
-- `steps` — the node tree.
+- `name`: the recipe name used by `/workflow run`.
+- `description`: what the recipe covers, including its fixed shape and when to use the interactive orchestrator instead.
+- `inputs`: a map from a bare input name to a type hint: `prompt`, `file` or `string`.
+- `steps`: the node tree.
 
 Declared inputs are referenced bare. The name inside the braces must be a declared input; a bare token that is not declared is left literal, and the repository gate flags it as an undeclared token.
 

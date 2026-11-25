@@ -1,6 +1,7 @@
 ---
 name: tester
 description: "WRITE: tests from acceptance criteria, test files only, in parallel with implementers. VERIFY: runs the full gate, edits nothing."
+model: "claude-sonnet-5.5"
 tools: ["read", "write", "shell"]
 excludedTools: []
 resources:

@@ -1,18 +1,18 @@
 # kirocode-orchestrator
 
-A Kiro-native multi-agent orchestration configuration: a lead agent that plans, delegates to specialists in parallel waves, checks their evidence, and reports — plus declarative workflow recipes for background runs. Pure configuration and docs: no server, no dashboard, no application code.
+A Kiro-native multi-agent orchestration setup. A lead agent plans the job, delegates to specialists in parallel waves, checks their evidence and reports back. Declarative workflow recipes cover the common jobs as background runs. Everything is configuration and documentation: no server, no dashboard, no application code.
 
 ## Why multi-agent?
 
-- **Context frugality.** A sub-agent receives a written brief, not the conversation. It reads the files its task needs and nothing else, so its window holds the task instead of the whole project.
-- **Blast-radius containment.** Planners and reviewers cannot edit code, writers may touch only the files their brief names, and a reviewer never saw the reasoning that produced the change. A bad wave costs one wave.
-- **Cost tiering.** Search and routine edits can run on a cheaper model, planning and review on a stronger one. `implementer-alt` exists precisely to sit on a second model tier.
+- **Context.** A subagent receives a written brief, not the conversation. It reads the files its task needs and nothing else, so its window holds the task instead of the whole project.
+- **Blast radius.** Planners and reviewers cannot edit code, writers may touch only the files their brief names, and a reviewer never saw the reasoning that produced the change. A bad wave costs one wave.
+- **Cost.** Search and routine edits can run on a cheaper model, planning and review on a stronger one. `implementer-alt` exists to sit on a second tier.
 - **Parallelism.** Independent tasks are dispatched in one message, up to four writers per wave, and finish in the time of the slowest one rather than the sum.
-- **Independent evolvability.** Each agent is a single Markdown file. Tune one prompt without destabilizing the others, or add a specialist without touching the existing team.
+- **Evolvability.** Each agent is a single Markdown file. Tune one prompt without destabilizing the others, or add a specialist without touching the existing team.
 
 ## The team
 
-Eight agents: the orchestrator and the seven it delegates to. The descriptions below are the `description:` fields from `.kiro/agents/*.md`, verbatim.
+Eight agents: the orchestrator and the seven it delegates to. Each row quotes the `description:` field from `.kiro/agents/*.md` verbatim.
 
 | Agent | Description |
 |---|---|
@@ -31,11 +31,11 @@ Eight agents: the orchestrator and the seven it delegates to. The descriptions b
 
 The orchestrator picks the lightest track that fits and names it in its first line.
 
-- `QUESTION` — nothing to change: explorers answer with paths, commands and citations.
-- `TRIVIAL` — one obvious edit in one or two files: a single implementer, no plan and no review, unless the change touches auth, security, payments or user data.
-- `SMALL` — a few files with an obvious approach: explorer, the orchestrator's own plan, then writers, checks and fix rounds.
-- `MEDIUM/LARGE` — a new feature or several modules: architect, plan, waves, one serial integration task, checks and fix rounds.
-- `BUG` — a report, crash or failing check: debugger reproduces and proves the cause, then tester VERIFY and reviewer.
+- `QUESTION`: nothing to change. Explorers answer with paths, commands and citations.
+- `TRIVIAL`: one obvious edit in one or two files. A single implementer, no plan and no review, unless the change touches auth, security, payments or user data.
+- `SMALL`: a few files with an obvious approach. Explorer, the orchestrator's own plan, then writers, checks and fix rounds.
+- `MEDIUM/LARGE`: a new feature or several modules. Architect, plan, waves, one serial integration task, checks and fix rounds.
+- `BUG`: a report, crash or failing check. The debugger reproduces and proves the cause, then tester VERIFY and reviewer.
 
 ### Waves
 
@@ -43,7 +43,7 @@ One message is one wave. Independent calls sent together run in parallel; calls 
 
 - At most four writer tasks per wave, each with an explicit `FILES YOU OWN` list. No file appears in two lists of the same wave.
 - Reads fan out freely: split a broad question across two to four explorers.
-- Shared files — package manifests and lockfiles, migrations and schema, route or DI registries, barrel files, global config, design tokens, i18n catalogs, generated code — go to one serial integration task after the wave, never to two parallel writers.
+- Shared files go to one serial integration task after the wave, never to two parallel writers: package manifests and lockfiles, migrations and schema, route or DI registries, barrel files, global config, design tokens, i18n catalogs, generated code.
 - Test files may share a wave with code when tester and implementer receive the same `CONTRACT`; the implementer is told that test files belong to tester.
 
 ### Checks and fixes
@@ -68,7 +68,7 @@ Every worker's final message ends with a five-section envelope, in this order:
 
 ## Install
 
-Three ways in. The repository is currently **private**, so the two download paths start working once it is public; until then, use the clone path.
+Three ways in. The repository is private for now, so the two download paths start working once it is public. Until then, use the clone path.
 
 ### One-liner (Linux, macOS, Git Bash)
 
@@ -110,13 +110,15 @@ This is the path that works while the repository is private. It accepts `--force
 
 | Platform | Support |
 |---|---|
-| Linux | Tested — installers, remote failure path and gate exercised locally |
-| macOS | Best-effort, untested — no Mac was available for verification; please report issues |
-| Windows (PowerShell, Git Bash, WSL) | Best-effort, untested — no Windows was available for verification; please report issues |
+| Linux | Tested: installers, remote failure path and gate exercised locally |
+| macOS | Best-effort, untested: no Mac was available for verification; please report issues |
+| Windows (PowerShell, Git Bash, WSL) | Best-effort, untested: no Windows was available for verification; please report issues |
 
-Requirements: **Kiro IDE 1.x or Kiro CLI v3**. This configuration uses v3 features: Markdown agent profiles, standalone hook manifests, and capability-based `permissions.yaml`. Start Kiro from the project root, since agents, hooks and resources are referenced relative to `.kiro/`.
+Requirements: **Kiro IDE 1.4+ or Kiro CLI 3.x** (configuration format verified against kiro-cli 3.6.0). This setup uses v3 features: Markdown agent profiles, standalone hook manifests, and capability-based `permissions.yaml`. Start Kiro from the project root, because agents, hooks and resources are referenced relative to `.kiro/`.
 
-Kiro loads permission rules from your user (`~/.kiro/settings/permissions.yaml`) and per-workspace (`~/.kiro/workspace-roots/<hash>/permissions.yaml`) files, which live outside this repository — copy the rules from `.kiro/settings/permissions.yaml` into your user file, or approve them once interactively.
+One `.kiro/` serves every surface: Kiro IDE (Windows, macOS, Linux), Kiro CLI, the VS Code extension and Kiro Web. On Windows, install with `scripts/install.ps1` or run `install.sh` under Git Bash.
+
+Kiro reads permission rules from your user file (`~/.kiro/settings/permissions.yaml`) and a per-workspace file (`~/.kiro/workspace-roots/<hash>/permissions.yaml`). Both live outside this repository. Copy the rules from `.kiro/settings/permissions.yaml` into your user file, or approve them once interactively.
 
 ## How to run
 
@@ -136,9 +138,19 @@ Workflow recipes run without an interactive lead. Enable workflows first: in the
 /workflow run investigate --slug payments --question "How does the payments module work?"
 ```
 
-The recipes are fixed-size skeletons — one build wave or fan-out, and at most two fix rounds — matched to the three most common shapes. For larger jobs, use the interactive orchestrator, which sizes waves dynamically.
+The recipes are fixed-size skeletons with one build wave or fan-out and at most two fix rounds. They cover the three shapes that come up most often. For larger jobs, use the interactive orchestrator, which sizes waves dynamically.
 
 Every run writes its artifacts under `.kiro/orchestration/<slug>/`: the plan, one brief per task, reviews, the reproduction record and the final report. That directory is gitignored, because it records how a job ran, not what it delivered.
+
+## First-run smoke test
+
+Everything structural was verified offline on Linux: `./scripts/validate.sh`, the install paths, and the hook scripts run standalone. Session behaviour needs a Kiro account, because every command that touches `.kiro/` content is behind login. Kiro has no offline validation of `.kiro/`, so `./scripts/validate.sh` is the gate. A free tier exists (`kiro-cli login --license free`, Builder ID); headless `KIRO_API_KEY` auth is a Pro+ feature.
+
+Signed in, from the repository root:
+
+1. `kiro-cli chat --agent orchestrator` starts a session with the lead. The `/agent` picker, or `kiro-cli agent list` in another terminal, shows all eight profiles.
+2. Ask the orchestrator: "List the files in .kiro/agents and .kiro/workflows with one-line descriptions, citing paths." An answer that names eight agents and three recipes proves the frontmatter parsed and the steering loaded.
+3. Ask it: "Run validate_workflow on .kiro/workflows/deliver-feature.workflow.json and report the result, then run the investigate recipe with slug=probe and question='what does scripts/validate.sh check?'" Expect a clean validation and a completed background run writing `.kiro/orchestration/probe/`.
 
 ## Repository structure
 
@@ -208,13 +220,15 @@ The tree above lists all 36 tracked files. `.kiro/orchestration/` appears only a
 
 ## Models
 
-Agents omit `model:` in their frontmatter, so each inherits your account's default model. The single exception is `implementer-alt`, whose `model:` line is a placeholder:
+Each agent pins its tier in `model:` frontmatter. Three tiers, all Active in Kiro as of November 2026:
 
-```yaml
-model: "claude-haiku-4.5"  # PLACEHOLDER — set to a model DIFFERENT from your default; run: kiro-cli chat --list-models
-```
+| Agents | Model | Chosen for |
+|---|---|---|
+| `orchestrator`, `architect`, `reviewer` | `claude-opus-5.5` | Planning and independent review, where a weak answer costs a whole wave. |
+| `explorer`, `implementer`, `tester`, `debugger` | `claude-sonnet-5.5` | Balanced work: search, implementation, the gate, diagnosis. |
+| `implementer-alt` | `claude-haiku-5.5` | The cheapest tier, and deliberately not the model the primary implementer uses. A fallback rung that repeats the same model tends to get the same answer. |
 
-Set it to a model you can actually reach and that differs from your default, otherwise the fallback rung retreads the same ground. Run `kiro-cli chat --list-models` to see what your account offers; model IDs vary by account and region.
+If your account lacks one of these models, run `kiro-cli chat --list-models` and edit the `model:` lines in `.kiro/agents/*.md`. Delete a line to inherit the session default.
 
 ## Credit
 
@@ -222,8 +236,8 @@ The project is inspired by [aws-samples/sample-kiro-cli-multiagent-development](
 
 ## Documentation
 
-- [docs/how-kiro-works.md](docs/how-kiro-works.md) — how each Kiro mechanism used here works: profiles, steering, hooks, skills, permissions, recipes.
-- [docs/orchestration-guide.md](docs/orchestration-guide.md) — the operator manual: tracks, briefs, reports, fix rounds.
+- [docs/how-kiro-works.md](docs/how-kiro-works.md): how each Kiro mechanism used here works, from profiles to recipes.
+- [docs/orchestration-guide.md](docs/orchestration-guide.md): the operator manual for tracks, briefs, reports and fix rounds.
 
 ## Validating
 

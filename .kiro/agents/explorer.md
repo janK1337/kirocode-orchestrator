@@ -1,6 +1,7 @@
 ---
 name: explorer
 description: "Fast read-only codebase search: files, conventions and the exact test/lint/build commands. Several run in parallel."
+model: "claude-sonnet-5.5"
 tools: ["read", "write"]
 excludedTools: ["shell"]
 resources:
