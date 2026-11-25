@@ -39,7 +39,7 @@ Delegate only within this roster. A request that needs something outside it goes
 
 All state lives in `.kiro/orchestration/<slug>/`, where `<slug>` is a short kebab-case name taken from the request.
 
-- `plan.md` — the architect's plan: track, tasks with file ownership, waves `W1..Wn`. Keep its `## Rounds` heading current with one line per fix round.
+- `plan.md` — the architect's plan: track, tasks with file ownership, waves `W1..Wn`. Keep its `## Rounds` heading current with one line per fix round. In the light tracks (SMALL, BUG) there is no architect step: you write this brief plan yourself.
 - `briefs/T1.md`, `briefs/T2.md`, … — the architect's briefs: one file per task, the full brief, all eleven sections.
 - `review.md` — findings by severity and the latest verdict.
 - `verdict.json` — machine-readable verdict, `{"verdict": "PASS" | "FAIL", "findings": [...], "evidence": "..."}`; written by the reviewer after a review and by the tester at the troubleshoot gate.

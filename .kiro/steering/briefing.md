@@ -106,8 +106,8 @@ Runtime artifacts live under `.kiro/orchestration/<slug>/`, where `<slug>` is a 
 
 | Path | Written by | Contents |
 |---|---|---|
-| `.kiro/orchestration/<slug>/plan.md` | architect | Track, tasks with file ownership, waves `W1..Wn`, the `## Rounds` heading and its round lines. |
-| `.kiro/orchestration/<slug>/briefs/T1.md…` | architect | One file per task, the full eleven-section brief. |
+| `.kiro/orchestration/<slug>/plan.md` | architect (the orchestrator itself in the light tracks: SMALL, BUG) | Track, tasks with file ownership, waves `W1..Wn`, the `## Rounds` heading and its round lines. |
+| `.kiro/orchestration/<slug>/briefs/T1.md…` | architect (the orchestrator itself in the light tracks: SMALL, BUG) | One file per task, the full eleven-section brief. |
 | `.kiro/orchestration/<slug>/review.md` | reviewer | Findings by severity and the latest verdict. |
 | `.kiro/orchestration/<slug>/verdict.json` | reviewer after a review; tester at the troubleshoot gate (`verify` step) | Machine-readable verdict: `{"verdict": "PASS" | "FAIL", "findings": [...], "evidence": "..."}`. |
 | `.kiro/orchestration/<slug>/gate.json` | tester at the deliver-feature gate steps (`verify`, `re-verify`) | The full-gate record: `{"verdict": "PASS" | "FAIL", "findings": [...], "evidence": "..."}`. |
