@@ -1,0 +1,53 @@
+{
+  "name": "investigate",
+  "description": "QUESTION track skeleton, read-only: three explorers gather structure, conventions, and risks in parallel, then an architect writes one cited report. Fixed small fan-out; for larger jobs, run the interactive orchestrator agent instead, which handles dynamic wave counts.",
+  "inputs": {
+    "slug": "string",
+    "question": "prompt"
+  },
+  "steps": [
+    {
+      "type": "parallel",
+      "id": "scout",
+      "joinPolicy": "allSettled",
+      "branches": [
+        {
+          "type": "step",
+          "id": "scout-structure",
+          "agent": "explorer",
+          "prompt": "READ-ONLY: do not edit any file. Investigate {{question}}, focused on structure and files. Write your findings with file and symbol citations to `.kiro/orchestration/{{slug}}/findings-structure.md`.",
+          "artifacts": {
+            "f1": ".kiro/orchestration/{{slug}}/findings-structure.md"
+          }
+        },
+        {
+          "type": "step",
+          "id": "scout-conventions",
+          "agent": "explorer",
+          "prompt": "READ-ONLY: do not edit any file. Investigate {{question}}, focused on conventions and the exact test, lint, and build commands. Write your findings with file citations to `.kiro/orchestration/{{slug}}/findings-conventions.md`.",
+          "artifacts": {
+            "f2": ".kiro/orchestration/{{slug}}/findings-conventions.md"
+          }
+        },
+        {
+          "type": "step",
+          "id": "scout-risks",
+          "agent": "explorer",
+          "prompt": "READ-ONLY: do not edit any file. Investigate {{question}}, focused on risks and likely change points. Write your findings with file citations to `.kiro/orchestration/{{slug}}/findings-risks.md`.",
+          "artifacts": {
+            "f3": ".kiro/orchestration/{{slug}}/findings-risks.md"
+          }
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "id": "report",
+      "agent": "architect",
+      "prompt": "Synthesize {{artifacts.f1}}, {{artifacts.f2}}, and {{artifacts.f3}} into one cited report at `.kiro/orchestration/{{slug}}/report.md`. Lead with the answer, then give the supporting evidence, risks, and likely change points.",
+      "artifacts": {
+        "report": ".kiro/orchestration/{{slug}}/report.md"
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+.kiro/orchestration/
+.DS_Store
+*.bak
+.kiro.bak.*
+__pycache__/
+*.pyc

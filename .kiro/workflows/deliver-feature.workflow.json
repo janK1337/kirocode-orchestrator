@@ -1,0 +1,103 @@
+{
+  "name": "deliver-feature",
+  "description": "MEDIUM/LARGE delivery skeleton: plan one wave of three tasks with briefs, build the tasks in parallel, run the tester gate, review, then run at most two fix rounds with re-verification. Fixed one-wave build; for larger jobs, run the interactive orchestrator agent instead, which handles dynamic wave counts.",
+  "inputs": {
+    "slug": "string",
+    "task": "prompt"
+  },
+  "steps": [
+    {
+      "type": "step",
+      "id": "plan",
+      "agent": "architect",
+      "prompt": "Plan the delivery of {{task}}. Write the plan to `.kiro/orchestration/{{slug}}/plan.md` and one brief per task to `.kiro/orchestration/{{slug}}/briefs/T1.md`, `.kiro/orchestration/{{slug}}/briefs/T2.md`, and `.kiro/orchestration/{{slug}}/briefs/T3.md` using the 11 brief sections: GOAL, MODE, CONTEXT, FILES YOU OWN, READ FOR PATTERNS, CONTRACT, OUT OF SCOPE, ACCEPTANCE CRITERIA, VERIFY, PARALLEL, SKILLS. T1 and T2 go to implementers on disjoint files; T3 goes to the tester in WRITE mode. Finish with send_message severity success.",
+      "artifacts": {
+        "plan": ".kiro/orchestration/{{slug}}/plan.md"
+      },
+      "captureOutput": false
+    },
+    {
+      "type": "parallel",
+      "id": "build",
+      "joinPolicy": "all",
+      "branches": [
+        {
+          "type": "step",
+          "id": "build-a",
+          "agent": "implementer",
+          "prompt": "Read the brief at `.kiro/orchestration/{{slug}}/briefs/T1.md` and do exactly what it owns. You own only the files it lists. Write a short summary of your changes and the checks you ran to `.kiro/orchestration/{{slug}}/code-summary-a.md`.",
+          "artifacts": {
+            "code_a": ".kiro/orchestration/{{slug}}/code-summary-a.md"
+          }
+        },
+        {
+          "type": "step",
+          "id": "build-b",
+          "agent": "implementer",
+          "prompt": "Read the brief at `.kiro/orchestration/{{slug}}/briefs/T2.md` and do exactly what it owns. You own only the files it lists. Write a short summary of your changes and the checks you ran to `.kiro/orchestration/{{slug}}/code-summary-b.md`.",
+          "artifacts": {
+            "code_b": ".kiro/orchestration/{{slug}}/code-summary-b.md"
+          }
+        },
+        {
+          "type": "step",
+          "id": "build-tests",
+          "agent": "tester",
+          "prompt": "Read the brief at `.kiro/orchestration/{{slug}}/briefs/T3.md` and do exactly what it owns. You are in WRITE mode and own only the test files it lists. Write a short summary of the tests you added and their results to `.kiro/orchestration/{{slug}}/test-summary.md`.",
+          "artifacts": {
+            "tests": ".kiro/orchestration/{{slug}}/test-summary.md"
+          }
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "id": "verify",
+      "agent": "tester",
+      "prompt": "MODE VERIFY: read the plan at `{{artifacts.plan}}`, then run the full gate on the current tree in order: typecheck, lint, tests, build. Edit nothing except writing the machine-readable result to `.kiro/orchestration/{{slug}}/gate.json` with the canonical shape: `verdict` set to PASS or FAIL, a `findings` array, and an `evidence` string. Use PASS only when the whole gate is green. Finish with send_message severity success when the gate ran.",
+      "artifacts": {
+        "gate": ".kiro/orchestration/{{slug}}/gate.json"
+      },
+      "captureOutput": false
+    },
+    {
+      "type": "step",
+      "id": "review",
+      "agent": "reviewer",
+      "prompt": "Before judging, read the tester's gate record at `{{artifacts.gate}}`. Review the working-tree change against the acceptance criteria in {{artifacts.plan}}. Write `.kiro/orchestration/{{slug}}/review.md` and `.kiro/orchestration/{{slug}}/verdict.json` with verdict set to PASS or FAIL, a findings array, and an evidence string. End your final message with `VERDICT: PASS` or `VERDICT: FAIL` alone on its line.",
+      "artifacts": {
+        "review": ".kiro/orchestration/{{slug}}/review.md"
+      }
+    },
+    {
+      "type": "repeat",
+      "id": "fix-rounds",
+      "maxIterations": 2,
+      "onMaxIterations": "pause",
+      "stopCondition": {
+        "containsText": "VERDICT: PASS"
+      },
+      "steps": [
+        {
+          "type": "step",
+          "id": "fix",
+          "agent": "implementer",
+          "prompt": "Read `.kiro/orchestration/{{slug}}/review.md`. Fix every HIGH and MEDIUM finding and every gate failure recorded in `.kiro/orchestration/{{slug}}/gate.json`. You own only the files the review concerns. Rerun the checks the review cites."
+        },
+        {
+          "type": "step",
+          "id": "re-verify",
+          "agent": "tester",
+          "prompt": "MODE VERIFY: re-run the full gate on the current tree in order: typecheck, lint, tests, build. Edit nothing except rewriting `.kiro/orchestration/{{slug}}/gate.json` with the canonical shape: `verdict` set to PASS or FAIL, a `findings` array, and an `evidence` string. Use PASS only when the whole gate is green. Finish with send_message severity success when the gate ran.",
+          "captureOutput": false
+        },
+        {
+          "type": "step",
+          "id": "re-review",
+          "agent": "reviewer",
+          "prompt": "Read `.kiro/orchestration/{{slug}}/verdict.json` and the existing review at `.kiro/orchestration/{{slug}}/review.md`, then re-review the working-tree change after the fixes. Update `.kiro/orchestration/{{slug}}/review.md` and `.kiro/orchestration/{{slug}}/verdict.json`. End your final message with `VERDICT: PASS` or `VERDICT: FAIL` alone on its line."
+        }
+      ]
+    }
+  ]
+}

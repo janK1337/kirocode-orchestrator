@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "guard-destructive-commands",
+      "description": "PreToolUse guard that refuses destructive shell commands (force push, hard reset, recursive delete, disk format, cluster delete and similar) before the shell runs. Mirrors the shell deny rules in .kiro/settings/permissions.yaml.",
+      "trigger": "PreToolUse",
+      "matcher": "shell|execute_bash|execute_cmd|run_command",
+      "action": {
+        "type": "command",
+        "command": ".kiro/hooks/scripts/guard-destructive-commands.sh"
+      },
+      "timeout": 10,
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+# Kiro permissions policy for the orchestrator.
+#
+# HOW A CALL IS DECIDED
+# Every rule that matches a tool call is considered and the most restrictive
+# effect wins: deny > ask > allow. Specificity is not a tie-breaker, so a broad
+# `ask` rule outranks a narrow `allow` rule. That is the single most important
+# property of this file: widening one allow rule cannot quietly disable a deny.
+#
+# WHY THERE ARE NO `ask` RULES
+# `ask` parks the run until a human clicks a prompt. This configuration exists
+# for unattended subagent work, so every judgement is made here, once: a call is
+# either allowed outright or refused outright. A refusal reaches the agent as a
+# reason it can work around, log, or report as blocked; a prompt stops the whole
+# run until someone is awake. Adding an `ask` rule is a regression, not a safety
+# improvement, even when it feels cautious.
+#
+# THE HOOKS ARE THE SECOND LAYER
+# `shell` is allowed below, so the PreToolUse guards in .kiro/hooks/ inspect each
+# shell command and each write before it executes. They are subprocesses, not
+# tool calls: they never prompt, and a block is a refusal the agent can act on.
+# See docs/how-kiro-works.md for the combined policy.
+#
+# WRITES ARE ALLOWED AT WORKSPACE LEVEL (contract v3)
+# Ordinary file writes are allowed for every path, so the builder roles
+# (implementer, implementer-alt, tester, debugger) edit code without stopping on
+# a permission prompt. That broad allow does not weaken the deny list below: key
+# material, credential stores, and the policy and hook directories stay refused,
+# because deny outranks allow no matter which rule comes first or how specific it
+# is. Read-only roles (architect, explorer, reviewer) are restricted by their own
+# agent-level rules, not by this file; a workspace allow is deliberately not a
+# per-role scope, and it must not be used as one.
+#
+# THIS HEADER MAY DISAPPEAR
+# Kiro CLI's "always allow" approval flow rewrites this file to persist the
+# choice and may strip every comment in it. The rules survive; the rationale may
+# not. That is why the same reasoning is also documented in
+# docs/how-kiro-works.md -- read that copy if this header is gone.
+#
+# SYNTAX
+# - Filesystem capabilities accept * ** {a,b} and [abc]; shell and web
+#   capabilities accept * only.
+# - Compound shell commands are split on ; && || | and each sub-command is
+#   matched on its own, so a benign prefix cannot smuggle a denied suffix.
+# - `match` is optional. A rule without it covers its whole capability.
+
+rules:
+  # ---- Capability baseline ----
+  # Everything the workflow does routinely is allowed outright. Every capability
+  # it relies on is named here on purpose: leave one out and the engine decides,
+  # and an engine decision of `ask` would stop the run on the prompt this file
+  # exists to avoid.
+  - { capability: fs_read, effect: allow }
+  # Workspace-wide write access (contract v3): builder roles edit ordinary files
+  # without a prompt. The deny list further down is the exception list, and it
+  # wins by evaluation order rather than by position.
+  - { capability: fs_write, match: ["**"], effect: allow }
+  - { capability: shell, effect: allow }
+  - { capability: mcp, effect: allow }
+  - { capability: web_fetch, effect: allow }
+  - { capability: web_search, effect: allow }
+  - { capability: skill, effect: allow }
+
+  # Subagents are pre-approved by name. This is the v3 replacement for the v2
+  # `toolsSettings.subagent.trustedAgents` allowlist: an agent profile that
+  # appears in .kiro/agents/ is not trusted merely for existing, and a name
+  # missing from this list is left to the engine default instead of being
+  # auto-approved.
+  - capability: subagent
+    effect: allow
+    match:
+      - orchestrator
+      - explorer
+      - architect
+      - implementer
+      - implementer-alt
+      - tester
+      - debugger
+      - reviewer
+
+  # ---- Writes ----
+  # The `fs_write` allow in the baseline covers ordinary paths; this block is the
+  # exception list and wins over it (deny > ask > allow). A write names one
+  # concrete path, so these globs cause no collateral damage to broad scans. Each
+  # entry is a deny rather than an ask: an unattended run has no business writing
+  # key material, credential stores, or the files that define what it may do, and
+  # the answer is the same at 3am as at noon.
+  - capability: fs_write
+    effect: deny
+    match:
+      - "**/*.pem"
+      - "**/*.key"
+      - "**/id_rsa"
+      - "**/.ssh/**"
+      - "**/.env"
+      - "**/.env.*"
+      - "**/secrets/**"
+      - "**/.aws/credentials"
+      # The enforcement surface itself: the policy and the guards that implement
+      # it. Steering and agent profiles stay writable because they are the
+      # workflow's own working material.
+      - ".kiro/settings/**"
+      - ".kiro/hooks/**"
+
+  # ---- Shell ----
+  # Destructive git and infrastructure operations. None of these is something an
+  # unattended run should do, and none is worth waking a human to approve, so the
+  # effect is deny and the agent is told why.
+  #
+  # Cost accepted: shell patterns support only `*`, so this matches substrings of
+  # the command string and cannot distinguish a flag from prose quoted inside it.
+  # The guard hook refines the same list with anchored regexes; both layers are
+  # deliberately conservative.
+  - capability: shell
+    effect: deny
+    match:
+      - "git push *--force*"
+      - "git push * -f*"
+      - "git reset *--hard*"
+      - "git clean *-f*"
+      - "git checkout * --force*"
+      - "git branch -D *"
+      # Recursive delete is the most common destructive operation in practice,
+      # because agents clean up scratch directories. It is denied everywhere
+      # rather than carved out per directory: no pattern can resolve a relative
+      # target after `cd`, or a target held in a variable, so a partial exemption
+      # would only teach the wrong habit. A workflow that needs disposable space
+      # should create it with `mktemp -d` and let the OS reclaim it.
+      - "rm -r* *"
+      - "docker system prune*"
+      - "terraform destroy*"
+      - "kubectl delete *"
+      - "mkfs*"
+      - "sudo rm *"

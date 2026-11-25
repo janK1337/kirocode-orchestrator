@@ -1,0 +1,210 @@
+# kirocode-orchestrator
+
+A Kiro-native multi-agent orchestration configuration: a lead agent that plans, delegates to specialists in parallel waves, checks their evidence, and reports — plus declarative workflow recipes for background runs. Pure configuration and docs: no server, no dashboard, no application code.
+
+## Why multi-agent?
+
+- **Context frugality.** A sub-agent receives a written brief, not the conversation. It reads the files its task needs and nothing else, so its window holds the task instead of the whole project.
+- **Blast-radius containment.** Planners and reviewers cannot edit code, writers may touch only the files their brief names, and a reviewer never saw the reasoning that produced the change. A bad wave costs one wave.
+- **Cost tiering.** Search and routine edits can run on a cheaper model, planning and review on a stronger one. `implementer-alt` exists precisely to sit on a second model tier.
+- **Parallelism.** Independent tasks are dispatched in one message, up to four writers per wave, and finish in the time of the slowest one rather than the sum.
+- **Independent evolvability.** Each agent is a single Markdown file. Tune one prompt without destabilizing the others, or add a specialist without touching the existing team.
+
+## The team
+
+Eight agents: the orchestrator and the seven it delegates to. The descriptions below are the `description:` fields from `.kiro/agents/*.md`, verbatim.
+
+| Agent | Description |
+|---|---|
+| `orchestrator` | Sizes the job, plans, runs subagents in parallel waves, checks their evidence, reports back. Never edits code or runs commands. |
+| `explorer` | Fast read-only codebase search: files, conventions and the exact test/lint/build commands. Several run in parallel. |
+| `architect` | Read-only planner for MEDIUM/LARGE work: approach, contracts between tasks, tasks with file ownership, parallel waves, risks. |
+| `implementer` | Implements ONE scoped task from a written brief in exactly the files it owns, verifies, reports. Several run in parallel on disjoint files. |
+| `implementer-alt` | Fallback implementer on a different model: last rung of the failure ladder, and private/client code. |
+| `tester` | WRITE: tests from acceptance criteria, test files only, in parallel with implementers. VERIFY: runs the full gate, edits nothing. |
+| `debugger` | Reproduces a bug, proves the root cause with evidence, applies the minimal fix plus a regression test. |
+| `reviewer` | Reviews a change for bugs, security, edge cases and unmet acceptance criteria; accepts a FOCUS. Read-only. |
+
+## How it works
+
+### Tracks
+
+The orchestrator picks the lightest track that fits and names it in its first line.
+
+- `QUESTION` — nothing to change: explorers answer with paths, commands and citations.
+- `TRIVIAL` — one obvious edit in one or two files: a single implementer, no plan and no review, unless the change touches auth, security, payments or user data.
+- `SMALL` — a few files with an obvious approach: explorer, the orchestrator's own plan, then writers, checks and fix rounds.
+- `MEDIUM/LARGE` — a new feature or several modules: architect, plan, waves, one serial integration task, checks and fix rounds.
+- `BUG` — a report, crash or failing check: debugger reproduces and proves the cause, then tester VERIFY and reviewer.
+
+### Waves
+
+One message is one wave. Independent calls sent together run in parallel; calls in separate messages run one after another.
+
+- At most four writer tasks per wave, each with an explicit `FILES YOU OWN` list. No file appears in two lists of the same wave.
+- Reads fan out freely: split a broad question across two to four explorers.
+- Shared files — package manifests and lockfiles, migrations and schema, route or DI registries, barrel files, global config, design tokens, i18n catalogs, generated code — go to one serial integration task after the wave, never to two parallel writers.
+- Test files may share a wave with code when tester and implementer receive the same `CONTRACT`; the implementer is told that test files belong to tester.
+
+### Checks and fixes
+
+Checks run after the writers return, together in one message: **tester VERIFY** (typecheck, lint, tests, build) and **reviewer** (findings by severity, ending in `VERDICT: PASS` or `VERDICT: FAIL`). Never put checks in the same message as writers. For a large or risky diff, two or three reviewers run with distinct FOCUS.
+
+Fix rounds are capped at two. Every HIGH or MEDIUM finding and every failed check becomes a brief to the owner of the affected files; LOW findings are reported, not chased. A task that comes back `blocked`, or whose checks keep failing, climbs the failure ladder and is never retried on the same agent:
+
+```
+implementer → debugger → implementer-alt → report
+```
+
+### The brief and the report envelope
+
+Every dispatched worker starts from zero, so its brief is its whole world. A full brief has eleven sections, in this order:
+
+`GOAL`, `MODE`, `CONTEXT`, `FILES YOU OWN`, `READ FOR PATTERNS`, `CONTRACT`, `OUT OF SCOPE`, `ACCEPTANCE CRITERIA`, `VERIFY`, `PARALLEL`, `SKILLS`.
+
+Every worker's final message ends with a five-section envelope, in this order:
+
+`RESULT` / `CHANGED` / `VERIFIED` / `REVIEW` / `OPEN`, with `RESULT` one of `done | partial | blocked | needs-context`. `VERIFIED` quotes the commands and their result lines; a claim without evidence counts as unverified. The orchestrator reads the envelope, not the prose above it.
+
+## Install
+
+Clone this repository somewhere permanent, then install its `.kiro/` into a project:
+
+```bash
+git clone https://github.com/janK1337/kirocode-orchestrator.git
+cd kirocode-orchestrator
+./install.sh /path/to/your-project
+```
+
+Or unpack a downloaded archive instead.
+
+- `--dry-run` prints the planned backup and copy, listing every file, and writes nothing.
+- `--force` allows replacing an existing `.kiro/`. The old tree is renamed to `.kiro.bak.<UTC timestamp>` in the target project first; without it the installer stops.
+- Alternatively, copy `.kiro/` into your project by hand and mark the hook scripts executable:
+
+```bash
+cp -R .kiro /path/to/your-project/.kiro
+chmod +x /path/to/your-project/.kiro/hooks/scripts/*.sh
+```
+
+Requirements: **Kiro IDE 1.x or Kiro CLI v3**. This configuration uses v3 features: Markdown agent profiles, standalone hook manifests, and capability-based `permissions.yaml`. Start Kiro from the project root, since agents, hooks and resources are referenced relative to `.kiro/`.
+
+Kiro loads permission rules from your user (`~/.kiro/settings/permissions.yaml`) and per-workspace (`~/.kiro/workspace-roots/<hash>/permissions.yaml`) files, which live outside this repository — copy the rules from `.kiro/settings/permissions.yaml` into your user file, or approve them once interactively.
+
+## How to run
+
+Interactive session with the lead:
+
+```bash
+kiro-cli chat --agent orchestrator
+```
+
+In the IDE, open the project and pick `orchestrator` in the agent picker. Then describe what to build, fix or investigate; the orchestrator chooses a track and starts delegating.
+
+Workflow recipes run without an interactive lead. Enable workflows first: in the IDE, Workspace Configuration → Workflows, which sets `kiroAgent.workflows.enabled`; in the CLI, `/settings features`. Then run a recipe:
+
+```
+/workflow run deliver-feature --slug invoice-api --task "Add an invoices API with tests"
+/workflow run troubleshoot-until-verified --slug flaky-login --issue "The login test fails intermittently"
+/workflow run investigate --slug payments --question "How does the payments module work?"
+```
+
+The recipes are fixed-size skeletons — one build wave or fan-out, and at most two fix rounds — matched to the three most common shapes. For larger jobs, use the interactive orchestrator, which sizes waves dynamically.
+
+Every run writes its artifacts under `.kiro/orchestration/<slug>/`: the plan, one brief per task, reviews, the reproduction record and the final report. That directory is gitignored, because it records how a job ran, not what it delivered.
+
+## Repository structure
+
+```
+kirocode-orchestrator/
+├── README.md                          # this file
+├── AGENTS.md                          # short entry point for agents: commands, authorities
+├── LICENSE                            # MIT
+├── install.sh                         # copy .kiro/ into a target project; backup and dry run
+├── .gitignore                         # ignores runtime artifacts and local junk
+├── .github/
+│   └── workflows/
+│       └── validate.yml               # CI: the gate on every push and pull request
+├── docs/
+│   ├── how-kiro-works.md              # each .kiro mechanism: profiles, hooks, skills, recipes
+│   └── orchestration-guide.md         # operator manual: tracks, briefs, reports, failures
+├── scripts/
+│   └── validate.sh                    # the nine-check repository gate
+└── .kiro/
+    ├── agents/
+    │   ├── orchestrator.md            # lead: tracks, waves, checks, final report
+    │   ├── explorer.md                # read-only search: files, conventions, commands
+    │   ├── architect.md               # read-only planner: tasks, contracts, waves, risks
+    │   ├── implementer.md             # one scoped task, only in the files it owns
+    │   ├── implementer-alt.md         # fallback on a different model; private/client code
+    │   ├── tester.md                  # WRITE tests, or VERIFY the full gate
+    │   ├── debugger.md                # reproduce, prove the cause, minimal fix + regression test
+    │   └── reviewer.md                # findings by severity, then VERDICT: PASS or FAIL
+    ├── steering/
+    │   ├── orchestration.md           # tracks, wave rules, fix budget, failure ladder
+    │   ├── briefing.md                # eleven brief sections, MODE, report envelope
+    │   ├── verification.md            # gate order, severities, verdict, artifacts
+    │   └── boundaries.md              # who may write what: git, dependencies, secrets
+    ├── skills/
+    │   ├── orchestrate/SKILL.md       # procedure: choose a track, build the wave plan
+    │   ├── briefing/SKILL.md          # procedure: write one worker's brief
+    │   └── verification/SKILL.md      # procedure: judge evidence, run the gate
+    ├── workflows/
+    │   ├── deliver-feature.workflow.json             # plan, parallel build, tester gate, review, fix rounds
+    │   ├── troubleshoot-until-verified.workflow.json # reproduce, fix, verify until PASS
+    │   └── investigate.workflow.json                 # three explorers, one cited report
+    ├── hooks/
+    │   ├── 00-guard-destructive-commands.json        # refuses destructive shell commands
+    │   ├── 01-check-secrets.json                     # refuses credential-shaped payloads
+    │   └── scripts/
+    │       ├── guard-destructive-commands.sh          # regex guard for destructive shell commands
+    │       └── check-secrets.sh                       # credential-pattern scan on writes and shell
+    ├── settings/
+    │   └── permissions.yaml           # capability rules; deny outranks ask, ask outranks allow
+    └── specs/
+        └── _template/
+            ├── requirements.md        # what must be true
+            ├── design.md              # how the work splits for parallel writers
+            └── tasks.md               # task list with ownership and waves
+```
+
+`.kiro/orchestration/` appears only after a run and is not tracked.
+
+## Extending it
+
+- **Add an agent.** Create `.kiro/agents/<name>.md` with frontmatter whose `name` matches the filename, plus `description`, `tools` and `resources`; add the name to the subagent allowlist in `.kiro/settings/permissions.yaml`.
+- **Add a steering rule.** Create `.kiro/steering/<topic>.md`. Every agent loads `.kiro/steering/**/*.md` by glob, so the rule takes effect without further wiring.
+- **Add a skill.** Create `.kiro/skills/<name>/SKILL.md` with frontmatter holding only `name` and `description`; the directory name must equal the skill name.
+- **Add a hook.** Create `.kiro/hooks/<NN>-<name>.json` with a `PreToolUse` trigger, and put its script in `.kiro/hooks/scripts/`.
+- **Add a workflow recipe.** Create `.kiro/workflows/<name>.workflow.json` with declared `inputs`, unique node ids, and `agent` values that resolve to files in `.kiro/agents/`.
+
+## Models
+
+Agents omit `model:` in their frontmatter, so each inherits your account's default model. The single exception is `implementer-alt`, whose `model:` line is a placeholder:
+
+```yaml
+model: "claude-haiku-4.5"  # PLACEHOLDER — set to a model DIFFERENT from your default; run: kiro-cli chat --list-models
+```
+
+Set it to a model you can actually reach and that differs from your default, otherwise the fallback rung retreads the same ground. Run `kiro-cli chat --list-models` to see what your account offers; model IDs vary by account and region.
+
+## Credit
+
+The project is inspired by [aws-samples/sample-kiro-cli-multiagent-development](https://github.com/aws-samples/sample-kiro-cli-multiagent-development) (MIT-0); the guard-hook and permission patterns follow that project's conventions. The hook scripts, `install.sh` and `scripts/validate.sh` here are fresh implementations.
+
+## Documentation
+
+- [docs/how-kiro-works.md](docs/how-kiro-works.md) — how each Kiro mechanism used here works: profiles, steering, hooks, skills, permissions, recipes.
+- [docs/orchestration-guide.md](docs/orchestration-guide.md) — the operator manual: tracks, briefs, reports, fix rounds.
+
+## Validating
+
+```bash
+./scripts/validate.sh
+```
+
+The gate runs nine checks: JSON parses, `permissions.yaml` parses, agent and skill frontmatter is consistent, workflow agent references resolve, recipes are structurally sound, hooks pass smoke tests, local Markdown links resolve, no secret-shaped strings are present, and `.gitignore` covers runtime artifacts. It exits 0 only when all nine pass. CI runs the same script on every push and pull request. The gate needs `bash`, `python3` and PyYAML (`python3 -m pip install --user pyyaml`).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

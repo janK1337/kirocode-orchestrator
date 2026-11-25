@@ -1,0 +1,47 @@
+{
+  "name": "troubleshoot-until-verified",
+  "description": "BUG track skeleton: reproduce the issue, then run a bounded fix-and-verify loop that stops when verdict.json records PASS. Fixed two-round loop; for larger jobs, run the interactive orchestrator agent instead, which handles dynamic wave counts.",
+  "inputs": {
+    "slug": "string",
+    "issue": "prompt"
+  },
+  "steps": [
+    {
+      "type": "step",
+      "id": "repro",
+      "agent": "debugger",
+      "prompt": "Reproduce {{issue}}. Write `.kiro/orchestration/{{slug}}/repro.json` with the reproduction steps, observed versus expected behavior, and the evidence (commands and output). Finish with send_message severity success.",
+      "artifacts": {
+        "repro": ".kiro/orchestration/{{slug}}/repro.json"
+      },
+      "captureOutput": false
+    },
+    {
+      "type": "repeat",
+      "id": "fix-loop",
+      "maxIterations": 2,
+      "onMaxIterations": "pause",
+      "stopCondition": {
+        "fileCheck": {
+          "path": ".kiro/orchestration/{{slug}}/verdict.json",
+          "jsonPath": "verdict",
+          "value": "PASS"
+        }
+      },
+      "steps": [
+        {
+          "type": "step",
+          "id": "fix",
+          "agent": "debugger",
+          "prompt": "Read `.kiro/orchestration/{{slug}}/repro.json` if present. Apply the smallest justified fix and rerun the reproduction. Report the root cause and the exact change."
+        },
+        {
+          "type": "step",
+          "id": "verify",
+          "agent": "tester",
+          "prompt": "MODE VERIFY: run the full gate in order: typecheck, then lint, then tests, then build. Write `.kiro/orchestration/{{slug}}/verdict.json` with verdict set to PASS or FAIL, a findings array, and an evidence string. Use PASS only when the gate is green."
+        }
+      ]
+    }
+  ]
+}
