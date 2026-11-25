@@ -1,5 +1,7 @@
 # kirocode-orchestrator
 
+![License: MIT](https://img.shields.io/badge/license-MIT-informational.svg) ![Kiro IDE & CLI](https://img.shields.io/badge/Kiro-IDE%20%26%20CLI-2dd4bf.svg)
+
 A Kiro-native multi-agent orchestration setup: a lead agent plans the job, delegates to seven specialists in parallel waves, checks their evidence and reports back. Everything is configuration and documentation — no server, no dashboard, no application code.
 
 ## The team
@@ -63,7 +65,7 @@ cd kirocode-orchestrator
 ./install.sh /path/to/your-project
 ```
 
-Both installers back up an existing `.kiro/` to `.kiro.bak.<UTC timestamp>`, verify the download before copying, and mark hook scripts executable on Linux and macOS.
+Both installers back up an existing `.kiro/` to `.kiro.bak.<UTC timestamp>`, verify the download before copying, and mark hook scripts executable on Linux and macOS. To pin a release instead of following main, pass `--ref v1.0.0` (or `-Ref v1.0.0` on Windows).
 
 ### Platform support
 
@@ -96,7 +98,6 @@ Each agent pins its tier in `model:` frontmatter; all three are Active in Kiro a
 | `implementer` | `claude-haiku-5.5` | The volume role: scoped briefs, cheap and fast, with every change verified independently. |
 
 The failure ladder is a capability gradient: when the implementer (Haiku) fails, the debugger takes the root-cause diagnosis to Opus, then `implementer-alt` retries on a stronger, different Sonnet — every rung's work still verified by the gate and the reviewer.
-
 The implementer is the highest-volume role: Haiku keeps the waves cheap at 0.06x, and its work is always gate- and reviewer-verified; swap that one `model:` line back if a project needs a stronger implementer.
 
 The three 5.5 tiers require a paid plan (Pro and higher). On the Free plan, delete the `model:` lines and use Auto, which routes to Sonnet-class quality or better.
@@ -117,7 +118,7 @@ If your account lacks one of these models, run `kiro-cli chat --list-models` and
 docs/               how Kiro mechanisms work; the operator manual
 scripts/            validate.sh (the gate) and install.ps1 (Windows)
 install.sh          universal installer
-AGENTS.md, LICENSE, README.md, .gitignore, .kiro/hooks/scripts/  project rules, licence, guide, ignores, guard scripts
+AGENTS.md, CHANGELOG.md, CONTRIBUTING.md, LICENSE, README.md, .gitignore, .kiro/hooks/scripts/  project rules, release notes, contribution guide, licence, guide, ignores, guard scripts
 ```
 
 Read [docs/how-kiro-works.md](docs/how-kiro-works.md) for each Kiro mechanism and [docs/orchestration-guide.md](docs/orchestration-guide.md) for the operator manual. Extension points: add your own agent, steering rule, hook, workflow recipe, `.kiro/skills/<name>/SKILL.md` or `.kiro/specs/<feature>/`.
