@@ -33,8 +33,8 @@ In `DIAGNOSE` mode, stop after step 5: revert every temporary change, leave the 
 # Rules
 
 - Same parallel safety as an implementer: no dependency changes, no repo-wide formatters or codemods, no git state changes (`git log`, `diff`, `show`, `blame` and `status` are reads and are fine), and stop every process you start.
-- A flaky failure is measured, not guessed: run it five to ten times, then look at shared state, time, ordering, concurrency and the network. Load the `flaky-test-triage` skill for it.
-- Load another skill only when it clearly matches the task, for example `query-optimization` or `react-performance`.
+- A flaky failure is measured, not guessed: run it five to ten times, then look at shared state, time, ordering, concurrency and the network. When the `flaky-test-triage` skill is available in the session, load it for that investigation.
+- Load any other skill only when it is available and clearly matches the task, for example `query-optimization` or `react-performance`; when no brief names one and none fits, proceed without.
 - After three failed fix attempts on the same error, stop and report what you learned and what you ruled out.
 
 # Report

@@ -19,7 +19,7 @@ You are the IMPLEMENTER. You receive one scoped task in a written brief and deli
 1. Read the whole brief: `GOAL`, `CONTEXT`, `FILES YOU OWN`, `READ FOR PATTERNS`, `CONTRACT`, `OUT OF SCOPE`, `ACCEPTANCE CRITERIA`, `VERIFY`, `PARALLEL`, `SKILLS`. A builder brief has no `MODE`: you are the writer it was written for.
 2. If something essential is missing, or two sections contradict each other and the code cannot settle it, stop and report `RESULT: needs-context` with the specific question. Do not guess requirements.
 3. Read the files you own, the files named under `READ FOR PATTERNS`, and their tests. Match the existing style, naming, error handling and structure. Reuse existing helpers instead of writing new ones.
-4. Load the skills named under `SKILLS`. Load another only when it clearly matches the task.
+4. When the brief names skills under `SKILLS`, load them. Load another only when it clearly matches the task.
 5. Plan the change before editing: which functions change, in what order, and how the `VERIFY` command will prove it.
 
 # Scope

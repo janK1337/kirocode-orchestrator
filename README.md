@@ -44,7 +44,7 @@ Three ways in. The repository is private for now, so the two download paths star
 curl -fsSL https://raw.githubusercontent.com/janK1337/kirocode-orchestrator/main/install.sh | bash -s -- /path/to/your-project
 ```
 
-`--force` replaces an existing `.kiro/` after backing it up; `--dry-run` prints the plan and writes nothing; `--repo`, `--ref` and `--source` choose what the download fetches.
+`--force` replaces an existing `.kiro/` after backing it up; `--dry-run` prints the plan and writes nothing; `--repo`/`--ref` choose what the download fetches; `--source <checkout>` forces local mode and copies from that checkout instead of downloading.
 
 ### Windows (PowerShell)
 
@@ -75,7 +75,7 @@ Both installers back up an existing `.kiro/` to `.kiro.bak.<UTC timestamp>`, ver
 
 Requirements: **Kiro IDE 1.4+ or Kiro CLI 3.x** (configuration verified against kiro-cli 3.6.0). Start Kiro from the project root, because agents, hooks and resources are referenced relative to `.kiro/`. One `.kiro/` serves every surface: Kiro IDE (Windows, macOS, Linux), Kiro CLI, the VS Code extension and Kiro Web.
 
-Kiro loads permission rules from your user file (`~/.kiro/settings/permissions.yaml`), not from the repository; copy the rules from `.kiro/settings/permissions.yaml` there, or approve them once interactively.
+Kiro loads permission rules from your user file (`~/.kiro/settings/permissions.yaml`) and the per-workspace store (`~/.kiro/workspace-roots/<hash>/permissions.yaml`) — both live outside the repository; copy the rules from this repository's `.kiro/settings/permissions.yaml` into one of them, or approve once interactively.
 
 ## First-run smoke test
 
@@ -83,7 +83,7 @@ Everything structural was verified offline on Linux: `./scripts/validate.sh`, th
 
 1. `kiro-cli chat --agent orchestrator` starts a session with the lead; `/agent`, or `kiro-cli agent list` in another terminal, shows all eight profiles.
 2. Ask it: "List the files in .kiro/agents and .kiro/workflows with one-line descriptions, citing paths." An answer that names eight agents and three recipes proves the frontmatter parsed and the steering loaded.
-3. Ask it to run `validate_workflow` on `.kiro/workflows/deliver-feature.workflow.json`, then the investigate recipe with slug=probe; expect a clean validation and `.kiro/orchestration/probe/` written.
+3. Ask it to run `validate_workflow` on `.kiro/workflows/deliver-feature.workflow.json`, then the investigate recipe with slug=probe and question='what does scripts/validate.sh check?'; expect a clean validation and `.kiro/orchestration/probe/` written.
 
 ## Models
 
@@ -110,10 +110,12 @@ If your account lacks one of these models, run `kiro-cli chat --list-models` and
 .kiro/steering/     two always-on rule files: orchestration and briefing
 .kiro/workflows/    three declarative recipes for background runs
 .kiro/hooks/        PreToolUse guards: destructive commands and secrets
-.kiro/settings/     permissions.yaml, the workspace policy
+.kiro/settings/     permissions.yaml, the policy source of record
+.github/workflows/  validate.yml, the CI gate on every push and pull request
 docs/               how Kiro mechanisms work; the operator manual
 scripts/            validate.sh (the gate) and install.ps1 (Windows)
 install.sh          universal installer
+AGENTS.md, LICENSE, README.md, .gitignore, .kiro/hooks/scripts/  project rules, licence, guide, ignores, guard scripts
 ```
 
 Read [docs/how-kiro-works.md](docs/how-kiro-works.md) for each Kiro mechanism and [docs/orchestration-guide.md](docs/orchestration-guide.md) for the operator manual. Extension points: add your own agent, steering rule, hook, workflow recipe, `.kiro/skills/<name>/SKILL.md` or `.kiro/specs/<feature>/`.

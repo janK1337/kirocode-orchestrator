@@ -47,13 +47,13 @@ A worker starts from zero: it sees neither the conversation nor another worker's
 | `ACCEPTANCE CRITERIA` | Numbered, each one checkable by someone who did not write the code, including the edge cases. | A worker that cannot self-check and a reviewer with nothing to review against. |
 | `VERIFY` | The exact commands that prove this task, not a weaker smoke check; the gate stages it must pass. | "Tests pass" with no command behind it. |
 | `PARALLEL` | `alone`, or `parallel with N agents; they own: <paths>`, matching the wave. | A worker that waits for, or collides with, a sibling. |
-| `SKILLS` | One to three installed skills, named exactly. | A worker missing the method the job needs. |
+| `SKILLS` | Optional: one to three skills or other session resources you add yourself, named exactly; omit when none apply. | A worker missing the method the job needs. |
 
 Two rules decide whether a brief is usable at all. The `CONTRACT` comes from one source and is pasted, never paraphrased: two versions in one wave produce two incompatible halves. And `CONTEXT` carries the facts instead of pointing at them: a worker sent to search for a path may come back with a different answer than the plan was built on.
 
 ### Example brief
 
-The block below is one complete brief for a SMALL task in a made-up Express app. Every path in it belongs to that project. The criteria are numbered, the commands are exact, and the test file is named because no tester shares this wave.
+The block below is one complete brief for a SMALL task in a made-up Express app. Every path in it belongs to that project. The criteria are numbered, the commands are exact, and the test file is named because no tester shares this wave. The `SKILLS` line names skills you add yourself; this repository ships none, so omit it when none apply.
 
 ```
 GOAL: Every HTTP request to the API carries a request id that is echoed to the client and included in exactly one access log line.
@@ -72,7 +72,7 @@ ACCEPTANCE CRITERIA:
 6. Tests cover criteria 1-3 and fail when the response header is absent.
 VERIFY: npm run typecheck && npm test -- request-id && npm run lint -- src/middleware/requestId.ts src/http/app.ts
 PARALLEL: alone; no other writer owns these paths.
-SKILLS: input-validation, structured-logging
+SKILLS: input-validation, structured-logging (skills you add yourself; omit when none apply)
 ```
 
 ### Example report
@@ -152,7 +152,7 @@ When rounds or the ladder run out, the report says so plainly. `RESULT` is `part
 
 A failing CI job on a made-up service, end to end. The repository is `catalog-service`, the failing job is `test`, and the failure is reproducible on a laptop.
 
-**1. Pick the track and open the job.** The symptom is a bug, so the track is `BUG`. The orchestrator writes `.kiro/orchestration/monthly-boundary/plan.md` with T1 (debugger, `DIAGNOSE`) and the check stage that follows it.
+**1. Pick the track and open the job.** The symptom is a bug, so the track is `BUG`. The plan at `.kiro/orchestration/monthly-boundary/plan.md` names T1 (debugger, `DIAGNOSE`) and the check stage that follows it.
 
 **2. Brief the debugger.** `.kiro/orchestration/monthly-boundary/briefs/T1.md` carries:
 
@@ -183,7 +183,7 @@ AssertionError: expected [ '2026-01-02' ] to deeply equal [ '2026-01-02', '2026-
 
 The cause is a boundary: `src/reports/monthly.ts:41` computes the end as midnight of the last day and filters with `< end`, so an order placed later on 31 January falls outside the window. The fix is the smallest one: make the end exclusive at the first day of the next month and keep the comparison. The debugger adds a regression test that asserts both boundary rows and reports `done` with the before-and-after command output quoted under `VERIFIED`.
 
-**4. Gate the fix.** The orchestrator writes `briefs/T2.md` for the tester with `MODE: VERIFY`, the changed files and the gate commands. The tester runs typecheck, lint, the full test suite and the build, in that order, and writes `.kiro/orchestration/monthly-boundary/verdict.json`:
+**4. Gate the fix.** `briefs/T2.md` briefs the tester with `MODE: VERIFY`, the changed files and the gate commands. The tester runs typecheck, lint, the full test suite and the build, in that order, and writes `.kiro/orchestration/monthly-boundary/verdict.json`:
 
 ```json
 {"verdict": "PASS", "findings": [], "evidence": "typecheck 0; lint 0; tests 214 passed; build 0"}
@@ -258,8 +258,8 @@ Runtime artifacts live under `.kiro/orchestration/<slug>/`, where `<slug>` is a 
 
 | Path | Written by | Purpose |
 |---|---|---|
-| `plan.md` | orchestrator | Track, tasks with file ownership, waves `W1..Wn`, and the `## Rounds` heading with one line per fix round. |
-| `briefs/T1.md`, `briefs/T2.md`, … | orchestrator | One file per task, the full eleven-section brief. The same text is passed in the subagent prompt. |
+| `plan.md` | architect | Track, tasks with file ownership, waves `W1..Wn`, and the `## Rounds` heading with one line per fix round. |
+| `briefs/T1.md`, `briefs/T2.md`, … | architect | One file per task, the full eleven-section brief. The same text is passed in the subagent prompt. |
 | `review.md` | reviewer | Findings by severity with `path:line`, and the latest verdict. |
 | `verdict.json` | reviewer after a review; tester at the troubleshoot gate | The machine-readable verdict: `{"verdict": "PASS" | "FAIL", "findings": [...], "evidence": "..."}`. |
 | `gate.json` | tester at the deliver-feature verify steps | The full-gate record, same three-key shape: `{"verdict": "PASS" | "FAIL", "findings": [...], "evidence": "..."}`. |

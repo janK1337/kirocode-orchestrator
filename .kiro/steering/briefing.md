@@ -16,7 +16,7 @@ Every dispatched worker starts from zero: it sees neither the conversation, the 
 | `ACCEPTANCE CRITERIA` | Numbered criteria, each one checkable by someone who did not write the code. |
 | `VERIFY` | The exact command or commands that prove this task, not a weaker smoke check. |
 | `PARALLEL` | `alone`, or `parallel with N agents; they own: <paths>`. |
-| `SKILLS` | One to three installed skills worth loading for this task, named exactly. |
+| `SKILLS` | Optional: one to three skills or other resources available in the session, named exactly; omit when none apply. |
 
 ## MODE
 
@@ -106,8 +106,8 @@ Runtime artifacts live under `.kiro/orchestration/<slug>/`, where `<slug>` is a 
 
 | Path | Written by | Contents |
 |---|---|---|
-| `.kiro/orchestration/<slug>/plan.md` | orchestrator | Track, tasks with file ownership, waves `W1..Wn`, the `## Rounds` heading and its round lines. |
-| `.kiro/orchestration/<slug>/briefs/T1.md…` | orchestrator | One file per task, the full eleven-section brief. |
+| `.kiro/orchestration/<slug>/plan.md` | architect | Track, tasks with file ownership, waves `W1..Wn`, the `## Rounds` heading and its round lines. |
+| `.kiro/orchestration/<slug>/briefs/T1.md…` | architect | One file per task, the full eleven-section brief. |
 | `.kiro/orchestration/<slug>/review.md` | reviewer | Findings by severity and the latest verdict. |
 | `.kiro/orchestration/<slug>/verdict.json` | reviewer after a review; tester at the troubleshoot gate (`verify` step) | Machine-readable verdict: `{"verdict": "PASS" | "FAIL", "findings": [...], "evidence": "..."}`. |
 | `.kiro/orchestration/<slug>/gate.json` | tester at the deliver-feature gate steps (`verify`, `re-verify`) | The full-gate record: `{"verdict": "PASS" | "FAIL", "findings": [...], "evidence": "..."}`. |

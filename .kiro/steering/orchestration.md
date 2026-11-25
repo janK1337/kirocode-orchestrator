@@ -71,7 +71,7 @@ Authority is file-shaped: an agent may write what its role and its brief name, a
 | reviewer | Never edits code. Writes only `.kiro/orchestration/**`. |
 | implementer | Only the paths in its brief's `FILES YOU OWN`. |
 | implementer-alt | Only the paths in its brief's `FILES YOU OWN`. |
-| tester | `WRITE` mode: test files only. `VERIFY` mode: only the `verdict.json` path the brief names — no code, no test edits. |
+| tester | `WRITE` mode: test files only. `VERIFY` mode: only the gate-record path the brief names (`verdict.json`, or `gate.json` in the deliver-feature recipe) — no code, no test edits. |
 | debugger | Only the paths in its brief's `FILES YOU OWN`, for a minimal fix plus a regression test. |
 
 That channel holds exactly the job's findings, plans, `review.md`, `verdict.json`, `gate.json` and `report.md` under `.kiro/orchestration/<slug>/`. Read-only work leaves through its five-section report (`RESULT / CHANGED / VERIFIED / REVIEW / OPEN`), and when its findings turn into fixes the ladder above decides who acts.

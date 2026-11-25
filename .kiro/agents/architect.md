@@ -51,7 +51,7 @@ T1 [implementer|tester|debugger] title
   VERIFY: exact command
   PARALLEL: parallel with T2, T3, or "alone"
   DEPENDS: task ids, or "none"
-  SKILLS: optional installed skills worth loading
+  SKILLS: optional skills or other resources available in the session; omit when none apply
 (repeat per task, each tagged [implementer|tester|debugger])
 WAVES: W1: T1, T2, T3 | W2: T4 | ...
 INTEGRATION: serial edits to shared files after the waves (file - change), or "none".

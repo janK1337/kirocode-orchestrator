@@ -2,7 +2,7 @@
 
 Kiro reads a project-root `.kiro/` directory. Every mechanism this repository relies on lives there as plain files: agent profiles, steering rules, hook manifests, permission rules and workflow recipes. This document explains each mechanism well enough that you can build a new workflow for Kiro without guessing at a schema. Skills and specs are Kiro mechanisms too; this repository ships neither, and both are described below as extension points.
 
-The team's method (tracks, waves, the eleven brief sections, the failure ladder) is a separate concern, documented in [.kiro/steering/orchestration.md](../.kiro/steering/orchestration.md).
+The team's method (tracks, waves, the eleven brief sections, the failure ladder) is a separate concern, documented in [.kiro/steering/orchestration.md](../.kiro/steering/orchestration.md) and [.kiro/steering/briefing.md](../.kiro/steering/briefing.md).
 
 ## Overview
 
@@ -147,7 +147,7 @@ The permission engine and the hooks are independent layers with different failur
 
 ## Skills
 
-A skill is a directory under `.kiro/skills/` containing `SKILL.md` whose frontmatter carries exactly two fields, `name` and `description`; the directory name must equal `name`, and the description starts with `Use when`, because the description is the trigger the model reads. An agent reaches skills through a `skill://.kiro/skills/**/SKILL.md` entry in its `resources`: the metadata sits in context, and the body loads only when the model decides the skill applies, so a skill can hold a full procedure without spending context every turn. This repository ships no skills — every procedure it needs is in the steering files. Adding your own `.kiro/skills/<name>/SKILL.md` and a `skill://` glob in an agent's `resources` is the extension point.
+A skill is a directory under `.kiro/skills/` containing `SKILL.md` whose frontmatter carries exactly two fields, `name` and `description`; the directory name must equal `name`, and the description starts with `Use when`, because the description is the trigger the model reads. Workspace skills under `.kiro/skills/` load for every agent by default: custom agents inherit the default steering files, skills and AGENTS.md unless `chat.disableInheritingDefaultResources` is set, so an explicit `skill://.kiro/skills/**/SKILL.md` entry in `resources` is optional pre-selection, not the delivery path. The metadata then sits in context and the body loads only when the model decides the skill applies, so a skill can hold a full procedure without spending context every turn; this repository ships no skills, and adding your own `.kiro/skills/<name>/SKILL.md` is the extension point.
 
 ## Specs
 

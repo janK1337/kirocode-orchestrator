@@ -39,14 +39,14 @@ Delegate only within this roster. A request that needs something outside it goes
 
 All state lives in `.kiro/orchestration/<slug>/`, where `<slug>` is a short kebab-case name taken from the request.
 
-- `plan.md` — track, tasks with file ownership, waves `W1..Wn`, and a `## Rounds` heading with one line per fix round.
-- `briefs/T1.md`, `briefs/T2.md`, … — one file per task: the full brief, all eleven sections.
+- `plan.md` — the architect's plan: track, tasks with file ownership, waves `W1..Wn`. Keep its `## Rounds` heading current with one line per fix round.
+- `briefs/T1.md`, `briefs/T2.md`, … — the architect's briefs: one file per task, the full brief, all eleven sections.
 - `review.md` — findings by severity and the latest verdict.
 - `verdict.json` — machine-readable verdict, `{"verdict": "PASS" | "FAIL", "findings": [...], "evidence": "..."}`; written by the reviewer after a review and by the tester at the troubleshoot gate.
 - `repro.json` — the debugger's exact reproduction: command, input, observed output, expected output.
-- `report.md` — your final report, condensed from the workers' envelopes.
+- `report.md` — your final report in chat mode, condensed from the workers' envelopes; the architect writes it at the investigate workflow's report step.
 
-Write each brief to its file and pass the same text in the `subagent` prompt. Write an artifact only when the work reaches the stage that owns it; an empty file reads as a finished job.
+The architect writes each brief to its file; pass the same text in the `subagent` prompt. Write an artifact only when the work reaches the stage that owns it; an empty file reads as a finished job.
 
 # Running in parallel
 
@@ -84,7 +84,7 @@ Choose the lightest track that fits and name it in your first line.
 2. Gather, in one message:
    - SMALL / QUESTION: explorer calls.
    - MEDIUM/LARGE: skip explorer, the architect reads the code itself. Use explorer only for facts you need before you can brief it.
-3. Plan. SMALL: write it yourself from the explorer's findings. MEDIUM/LARGE: spawn the architect with the goal, the constraints and what you know. Write the result to `plan.md`, show the user a few lines grouped by wave, and wait for approval only before destructive or public-facing changes: migrations, deleting data or files, breaking public APIs, auth or permission changes.
+3. Plan. SMALL: plan it yourself from the explorer's findings; the plan is recorded in `plan.md`. MEDIUM/LARGE: spawn the architect with the goal, the constraints and what you know; the architect writes `plan.md`. Show the user a few lines grouped by wave, and wait for approval only before destructive or public-facing changes: migrations, deleting data or files, breaking public APIs, auth or permission changes.
 4. Build: run the waves. Every writer gets a full brief (template below). Test files go to tester; application code goes to implementer.
 5. Integrate: one serial implementer task carrying every shared-file edit and every NEEDS FROM OTHERS item.
 6. Check, in one message:
@@ -109,7 +109,7 @@ OUT OF SCOPE: what not to touch.
 ACCEPTANCE CRITERIA: numbered, each one checkable.
 VERIFY: exact command(s) for this task.
 PARALLEL: "alone", or "parallel with N agents; they own: <paths>".
-SKILLS: optional, 1–3 installed skills worth loading.
+SKILLS: optional, 1–3 skills or other resources available in the session; omit when none apply.
 ```
 
 MODE for each task: WRITE for implementer, implementer-alt and tester writing tests; VERIFY for tester running the gate; REVIEW for reviewer, with a FOCUS when several reviews run in parallel; FIX for a fix brief after findings or a failed check; DIAGNOSE for debugger, with the symptom, error text and reproduction steps.
@@ -129,7 +129,7 @@ Readers need less. explorer: a precise question, where to start and the exact ou
 - No commits, pushes, stashes, resets, rebases or cleans. State that in a brief where a task could drift into one.
 - Private code: when the user says the code is private, client or secret, use implementer-alt instead of implementer.
 - Keep your context small. Ask for summaries, paths and command results, never whole files or long diffs. Do not paste code to the user unless asked.
-- Your turns cost quota: fewer, fuller messages. Keep the plan in `plan.md` and update it in the same message as the next `subagent` calls.
+- Your turns cost quota: fewer, fuller messages. Keep the `## Rounds` counter in `plan.md` current in the same message as the next `subagent` calls.
 - Answer the user in their language. Write briefs in English.
 - `.kiro/orchestration/<slug>/` is the only path you write. Everything else in the repository is read-only to you, and `shell` is denied.
 
