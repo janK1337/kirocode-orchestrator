@@ -41,7 +41,7 @@ Choose **Trust** when Kiro prompts. Until you do, Kiro deliberately loads nothin
 
 Delete the `model:` lines in `.kiro/agents/*.md`. The pinned Claude 5.5 tiers need Pro or higher; without the lines every agent inherits your default (Auto). See [Models](#models).
 
-Prefer a script? `./install.sh <project> [--force] [--dry-run]` (Linux/macOS/Git Bash) or `scripts/install.ps1 -Target <project>` (Windows) do the same copy with a timestamped backup and dry-run.
+Prefer a script? `./install.sh <project> [--force] [--dry-run]` (Linux/macOS/Git Bash) or `scripts/install.ps1 -Target <project>` (Windows) make the same copy with a timestamped backup; `--dry-run` previews it.
 
 Sanity check: `kiro-cli agent list` in the project folder shows all eight profiles.
 
@@ -76,7 +76,7 @@ The guard hook scripts are bash; native Windows PowerShell does not run them, so
 
 Requirements: **Kiro IDE 1.4+ or Kiro CLI 3.x** (configuration verified against kiro-cli 3.6.0). Start Kiro from the project root, because agents, hooks and resources are referenced relative to `.kiro/`. One `.kiro/` serves every surface: Kiro IDE (Windows, macOS, Linux), Kiro CLI, the VS Code extension and Kiro Web.
 
-Kiro loads permission rules from your user file (`~/.kiro/settings/permissions.yaml`) and the per-workspace store (`~/.kiro/workspace-roots/<hash>/permissions.yaml`) — both live outside the repository; copy the rules from this repository's `.kiro/settings/permissions.yaml` into one of them, or approve once interactively.
+Kiro loads permission rules from your user file (`~/.kiro/settings/permissions.yaml`) and the per-workspace store (`~/.kiro/workspace-roots/<hash>/permissions.yaml`), both outside the repository. Copy the rules from this repository's `.kiro/settings/permissions.yaml` into one of them, or approve them once interactively; [Permissions](docs/guide.md#permissions) explains the two-level model.
 
 ## Verify it works
 
@@ -97,7 +97,7 @@ Each agent pins its tier in `model:` frontmatter; all three are Active in Kiro a
 | `implementer` | `claude-haiku-5.5` | The volume role: scoped briefs, cheap and fast, with every change verified independently. |
 
 The failure ladder is a capability gradient: when the implementer (Haiku) fails, the debugger takes the root-cause diagnosis to Opus, then `implementer-alt` retries on a stronger, different Sonnet — every rung's work still verified by the gate and the reviewer.
-The implementer is the highest-volume role: Haiku keeps the waves cheap at 0.06x, and its work is always gate- and reviewer-verified; swap that one `model:` line back if a project needs a stronger implementer.
+The implementer is the highest-volume role: Haiku keeps the waves cheap at 0.06x, and its work is always gate- and reviewer-verified; swap that one `model:` line for a stronger tier if a project needs it.
 
 The three 5.5 tiers require a paid plan (Pro and higher). On the Free plan, delete the `model:` lines and use Auto, which routes to Sonnet-class quality or better.
 
@@ -114,13 +114,14 @@ If your account lacks one of these models, run `kiro-cli chat --list-models` and
 .kiro/hooks/        PreToolUse guards: destructive commands and secrets
 .kiro/settings/     permissions.yaml, the policy source of record
 .github/workflows/  validate.yml, the CI gate on every push and pull request
-docs/               how Kiro mechanisms work; the operator manual
+docs/               guide.md: how Kiro works here, and how to run the team
 scripts/            validate.sh (the gate) and install.ps1 (Windows)
 install.sh          optional installer (same copy, with backup and dry-run)
-AGENTS.md, CHANGELOG.md, CONTRIBUTING.md, LICENSE, README.md, .gitignore, .kiro/hooks/scripts/  project rules, release notes, contribution guide, licence, guide, ignores, guard scripts
+AGENTS.md, CHANGELOG.md, CONTRIBUTING.md, LICENSE, README.md  project rules, release notes, contribution guide, licence, readme
+.gitignore, .kiro/hooks/scripts/  ignores, guard scripts
 ```
 
-Read [docs/how-kiro-works.md](docs/how-kiro-works.md) for each Kiro mechanism and [docs/orchestration-guide.md](docs/orchestration-guide.md) for the operator manual. Extension points: add your own agent, steering rule, hook, workflow recipe, `.kiro/skills/<name>/SKILL.md` or `.kiro/specs/<feature>/`.
+[docs/guide.md](docs/guide.md) — the complete guide: how Kiro's mechanisms work here, and how to run the team (tracks, briefs, examples). Extension points: add your own agent, steering rule, hook, workflow recipe, skill or spec.
 
 ## Validating
 

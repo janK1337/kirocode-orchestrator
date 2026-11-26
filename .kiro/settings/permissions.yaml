@@ -18,7 +18,7 @@
 # `shell` is allowed below, so the PreToolUse guards in .kiro/hooks/ inspect each
 # shell command and each write before it executes. They are subprocesses, not
 # tool calls: they never prompt, and a block is a refusal the agent can act on.
-# See docs/how-kiro-works.md for the combined policy.
+# See docs/guide.md for the combined policy.
 #
 # WRITES ARE ALLOWED AT WORKSPACE LEVEL (contract v3)
 # Ordinary file writes are allowed for every path, so the builder roles
@@ -34,7 +34,7 @@
 # Kiro CLI's "always allow" approval flow rewrites this file to persist the
 # choice and may strip every comment in it. The rules survive; the rationale may
 # not. That is why the same reasoning is also documented in
-# docs/how-kiro-works.md -- read that copy if this header is gone.
+# docs/guide.md -- read that copy if this header is gone.
 #
 # SYNTAX
 # - Filesystem capabilities accept * ** {a,b} and [abc]; shell and web
