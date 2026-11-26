@@ -17,6 +17,34 @@ A Kiro-native multi-agent orchestration setup: a lead agent plans the job, deleg
 | `debugger` | Reproduces a bug, proves the root cause with evidence, applies the minimal fix plus a regression test. |
 | `reviewer` | Reviews a change for bugs, security, edge cases and unmet acceptance criteria; accepts a FOCUS. Read-only. |
 
+## Quick start
+
+### 1. Copy `.kiro/` into your project
+
+That is the whole install.
+
+```bash
+cp -R .kiro /path/to/your-project/
+```
+
+No git? Download the repository archive (**Code → Download ZIP** on GitHub) and drag the `.kiro` folder into your project.
+
+### 2. Open the project in Kiro and trust the workspace
+
+Choose **Trust** when Kiro prompts. Until you do, Kiro deliberately loads nothing from `.kiro/` — a cloned repository must not be able to inject configuration — so the agent picker stays empty.
+
+### 3. Enable Workflows, then start a new chat
+
+**Workspace Configuration → Workflows → Enable.** The change applies to new sessions only, so start a new chat and pick `orchestrator` from the agent picker in the chat input.
+
+### 4. On the Free plan, drop the pinned models
+
+Delete the `model:` lines in `.kiro/agents/*.md`. The pinned Claude 5.5 tiers need Pro or higher; without the lines every agent inherits your default (Auto). See [Models](#models).
+
+Prefer a script? `./install.sh <project> [--force] [--dry-run]` (Linux/macOS/Git Bash) or `scripts/install.ps1 -Target <project>` (Windows) do the same copy with a timestamped backup and dry-run.
+
+Sanity check: `kiro-cli agent list` in the project folder shows all eight profiles.
+
 ## How it works
 
 The orchestrator picks the lightest track that fits and names it in its first line: `QUESTION` (nothing to change; explorers answer with paths and commands), `TRIVIAL` (one obvious edit, no plan and no review unless it touches auth, security, payments or user data), `SMALL` (a few files with an obvious approach: explorer, plan, writers, checks), `MEDIUM/LARGE` (architect, plan, waves, one serial integration task), `BUG` (debugger proves the cause, then tester VERIFY and reviewer).
@@ -36,38 +64,7 @@ GOAL, MODE, CONTEXT, FILES YOU OWN, READ FOR PATTERNS, CONTRACT, OUT OF SCOPE, A
 RESULT: done | partial | blocked | needs-context / CHANGED / VERIFIED / REVIEW / OPEN
 ```
 
-## Install
-
-Three ways in. The repository is private for now, so the two download paths start working once it is public; until then use the clone path.
-
-### One-liner (Linux, macOS, Git Bash)
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/janK1337/kirocode-orchestrator/main/install.sh | bash -s -- /path/to/your-project
-```
-
-`--force` replaces an existing `.kiro/` after backing it up; `--dry-run` prints the plan and writes nothing; `--repo`/`--ref` choose what the download fetches; `--source <checkout>` forces local mode and copies from that checkout instead of downloading.
-
-### Windows (PowerShell)
-
-```powershell
-Invoke-WebRequest https://raw.githubusercontent.com/janK1337/kirocode-orchestrator/main/scripts/install.ps1 -OutFile install.ps1
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Target C:\path\to\your-project
-```
-
-`-Force` and `-DryRun` mirror the shell installer; `-Repo`, `-Ref` and `-Source` are accepted too.
-
-### From a local clone
-
-```bash
-git clone https://github.com/janK1337/kirocode-orchestrator.git
-cd kirocode-orchestrator
-./install.sh /path/to/your-project
-```
-
-Both installers back up an existing `.kiro/` to `.kiro.bak.<UTC timestamp>`, verify the download before copying, and mark hook scripts executable on Linux and macOS. To pin a release instead of following main, pass `--ref v1.0.0` (or `-Ref v1.0.0` on Windows).
-
-### Platform support
+## Platform support
 
 | Platform | Support |
 |---|---|
@@ -75,11 +72,13 @@ Both installers back up an existing `.kiro/` to `.kiro.bak.<UTC timestamp>`, ver
 | macOS | Best-effort, untested: no Mac was available for verification; please report issues |
 | Windows (PowerShell, Git Bash, WSL) | Best-effort, untested: no Windows was available for verification; please report issues |
 
+The guard hook scripts are bash; native Windows PowerShell does not run them, so use Git Bash or WSL there.
+
 Requirements: **Kiro IDE 1.4+ or Kiro CLI 3.x** (configuration verified against kiro-cli 3.6.0). Start Kiro from the project root, because agents, hooks and resources are referenced relative to `.kiro/`. One `.kiro/` serves every surface: Kiro IDE (Windows, macOS, Linux), Kiro CLI, the VS Code extension and Kiro Web.
 
 Kiro loads permission rules from your user file (`~/.kiro/settings/permissions.yaml`) and the per-workspace store (`~/.kiro/workspace-roots/<hash>/permissions.yaml`) — both live outside the repository; copy the rules from this repository's `.kiro/settings/permissions.yaml` into one of them, or approve once interactively.
 
-## First-run smoke test
+## Verify it works
 
 Everything structural was verified offline on Linux: `./scripts/validate.sh`, the install paths and the hook scripts run standalone. Session behaviour needs a Kiro account, because every command that touches `.kiro/` content is behind login; a free tier exists (`kiro-cli login --license free`, Builder ID), and headless `KIRO_API_KEY` auth is a Pro+ feature. Signed in, from the repository root:
 
@@ -117,7 +116,7 @@ If your account lacks one of these models, run `kiro-cli chat --list-models` and
 .github/workflows/  validate.yml, the CI gate on every push and pull request
 docs/               how Kiro mechanisms work; the operator manual
 scripts/            validate.sh (the gate) and install.ps1 (Windows)
-install.sh          universal installer
+install.sh          optional installer (same copy, with backup and dry-run)
 AGENTS.md, CHANGELOG.md, CONTRIBUTING.md, LICENSE, README.md, .gitignore, .kiro/hooks/scripts/  project rules, release notes, contribution guide, licence, guide, ignores, guard scripts
 ```
 

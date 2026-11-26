@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 - 2026-11-26
+
+Simplified the install story: copying `.kiro/` into a project is the whole install (quick start: copy, trust the workspace, enable Workflows, pick orchestrator; Free plan: remove the `model:` lines). The installers are now optional convenience, documented in one line.
+
 ## 1.0.0 - 2026-11-25
 
 First release.
